@@ -1,7 +1,6 @@
 import { EntrarForm } from '@/app/[loja]/entrar/form'
 import type { Store } from '@/lib/domain/types'
 import { InstallAppButton } from '../install-app-button'
-import { MaterialHelp } from '../material-help'
 import { AppSupportLink } from './app-sections'
 import { AppMark } from './app-shell'
 
@@ -30,13 +29,9 @@ export function AppLogin({
       </div>
 
       <div className="mt-5 w-full max-w-sm">
-        {supportUrl ? (
-          <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-texto-suave">
-            Não consegue entrar? <AppSupportLink href={supportUrl} whatsappLabel="Fale no WhatsApp" />
-          </p>
-        ) : (
-          <div className="text-left"><MaterialHelp href={null} context="login" /></div>
-        )}
+        <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-texto-suave">
+          Não consegue entrar? <AppSupportLink href={supportUrl} whatsappLabel="Fale no WhatsApp" />
+        </p>
       </div>
     </main>
   )

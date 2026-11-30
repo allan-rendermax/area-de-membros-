@@ -81,7 +81,7 @@ const ownedSlugs = () => [...(OWNED[state.scenario] ?? []), 'atlas', 'kit-obras'
 function tables() {
   return {
     stores: [
-      { id: STORE.materiais, slug: 'materiais', name: 'Nexus Center', logo_url: null, support_url: null, support_whatsapp: '5564999999999', login_image_url: null, community_whatsapp_url: null, member_library_mode: state.mode },
+      { id: STORE.materiais, slug: 'materiais', name: 'Nexus Center', logo_url: null, support_url: null, support_whatsapp: process.env.QA_SUPPORT === 'email' ? null : '5564999999999', login_image_url: null, community_whatsapp_url: null, member_library_mode: state.mode },
       { id: STORE.arquitetura, slug: 'arquitetura', name: 'Arquitetura', logo_url: null, support_url: null, support_whatsapp: '5564999999999', login_image_url: null, community_whatsapp_url: null, member_library_mode: 'grouped' },
     ],
     customers: Object.values(users).map((user) => ({ id: user.id, email: user.email, name: user.email.startsWith('aluno') ? 'Maria Souza' : 'Pessoa Teste', blocked_at: null })),

@@ -273,6 +273,28 @@ describe('estrutura, login e conta', () => {
     expect(doc.querySelector(`a[href="${support}"]`)?.textContent).toBe('Fale no WhatsApp')
   })
 
+  it('mostra o e-mail de suporte em todas as telas quando a loja não tem WhatsApp nem link', () => {
+    const product = { store, product: kit, level: 'complete' as const, preview: false as const, blocked: false, supportUrl: null, modules: [], lockedModules: [], extras: [], available: [] }
+    const login = { store, supportUrl: null, action: async () => ({ error: null, email: '', supportHref: null }), initialEmail: '', stamp: 's', turnstileSiteKey: null }
+    for (const { doc } of [
+      render(AppLogin, login),
+      render(AppHome, { store, customerName: '', offers: [], preview: false as const, supportUrl: null, unavailable: false }),
+      render(AppProduct, product),
+      render(AppAccount, { store, email: 'a@example.test', preview: false as const, supportUrl: null }),
+    ]) {
+      const links = [...doc.querySelectorAll('a[href="mailto:grupoelevamax@gmail.com"]')]
+      expect(links.map((link) => [link.textContent, link.getAttribute('target')])).toEqual([['Suporte: grupoelevamax@gmail.com', null]])
+      expect(doc.querySelector('details')).toBeNull()
+    }
+    expect(render(AppShell, { ...shell, supportUrl: null }).doc.querySelector('a[aria-label="Falar com o suporte"]')).toBeNull()
+  })
+
+  it('não mostra o e-mail quando a loja tem outro canal de suporte', () => {
+    for (const supportUrl of [support, 'https://example.test/ajuda']) {
+      expect(render(AppAccount, { store, email: 'a@example.test', preview: false as const, supportUrl }).html).not.toContain('mailto:')
+    }
+  })
+
   it('não chama outro canal de suporte de WhatsApp', () => {
     const { doc } = render(AppAccount, { store, email: 'a@example.test', preview: false as const, supportUrl: 'https://example.test/ajuda' })
     expect(doc.querySelector('a[href="https://example.test/ajuda"]')?.textContent).toBe('Falar com o suporte')
