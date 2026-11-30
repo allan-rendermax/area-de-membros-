@@ -35,6 +35,9 @@ function httpUrl(value, name) {
   return value
 }
 
+// Lojas em que nenhum entregável pode ir para o bucket público.
+export const LOJAS_SO_PRIVADAS = new Set(['materiais'])
+
 export function lerFicha(text, { defaultStoreSlug } = {}) {
   if (typeof text !== 'string') throw new Error('A ficha produto.txt deve ser texto.')
   const fields = {}
@@ -43,6 +46,7 @@ export function lerFicha(text, { defaultStoreSlug } = {}) {
   allowed.add('produto_payt')
   allowed.add('complementos')
   allowed.add('visibilidade_catalogo')
+  allowed.add('arquivos')
   for (const level of ['basico', 'completo', 'upgrade']) {
     allowed.add(`codigo_checkout_${level}`)
     allowed.add(`links_checkout_${level}`)
@@ -83,6 +87,8 @@ export function lerFicha(text, { defaultStoreSlug } = {}) {
   const loja = fields.loja || defaultStoreSlug
   if (!loja) throw new Error('produto.txt: loja obrigatória ou configure DEFAULT_STORE_SLUG.')
   if (!SLUG.test(loja) || STORE_RESERVED.has(loja)) throw new Error('produto.txt: slug da loja inválido ou reservado.')
+  if (fields.arquivos !== undefined && fields.arquivos !== 'privados') throw new Error('produto.txt: arquivos deve ser privados.')
+  if (LOJAS_SO_PRIVADAS.has(loja) && fields.arquivos === undefined) throw new Error(`produto.txt: a loja ${loja} exige arquivos: privados.`)
   const slug = fields.slug || gerarSlug(fields.nome)
   if (!SLUG.test(slug) || slug.length > 60) throw new Error('produto.txt: slug inválido.')
   if (fields.complemento !== undefined && (fields.complemento !== 'nenhum' && (!SLUG.test(fields.complemento) || fields.complemento.length > 60 || fields.complemento === slug))) {
@@ -107,7 +113,7 @@ export function lerFicha(text, { defaultStoreSlug } = {}) {
     if(!['catalogo','contextual'].includes(fields.visibilidade_catalogo))throw new Error('produto.txt: visibilidade_catalogo deve ser catalogo ou contextual.')
     visibilidadeCatalogo=fields.visibilidade_catalogo==='catalogo'?'catalog':'contextual'
   }
-  const base = { nome: fields.nome, tag: fields.tag, loja, slug, trilha: fields.trilha || '', checkout, destaque, ordem, descricao: fields.descricao || '', ...(fields.complemento !== undefined ? { complemento: fields.complemento } : {}), ...(complementos!==undefined?{complementos}:{}), ...(visibilidadeCatalogo!==undefined?{visibilidadeCatalogo}:{}) }
+  const base = { nome: fields.nome, tag: fields.tag, loja, slug, trilha: fields.trilha || '', checkout, destaque, ordem, descricao: fields.descricao || '', ...(fields.complemento !== undefined ? { complemento: fields.complemento } : {}), ...(complementos!==undefined?{complementos}:{}), ...(visibilidadeCatalogo!==undefined?{visibilidadeCatalogo}:{}), ...(fields.arquivos !== undefined ? { arquivosPrivados: true } : {}) }
   if (fields.organizacao !== undefined) base.organizacao = fields.organizacao
   if (shared) {
     const ofertas = validarOfertas(['basico', 'completo', 'upgrade'].filter(level => fields[`codigo_checkout_${level}`]).map(level => ({
@@ -185,7 +191,7 @@ export function montarPlano({ ficha, arquivos, linksTexto = '' }) {
     seenStorage.add(collisionKey)
     const extension = extname(parts.at(-1)).toLowerCase()
     const itemTitle = titled(parts.at(-1).slice(0, -extension.length || undefined))
-    const upload = { relativePath, absolutePath: file.absolutePath, size: file.size, storagePath, contentType: MIME[extension.slice(1)] || 'application/octet-stream', downloadName: downloadName(itemTitle.title, extension), bucket: ficha.modoNiveis && !rootImage ? 'arquivos-restritos' : 'arquivos' }
+    const upload = { relativePath, absolutePath: file.absolutePath, size: file.size, storagePath, contentType: MIME[extension.slice(1)] || 'application/octet-stream', downloadName: downloadName(itemTitle.title, extension), bucket: (ficha.modoNiveis || ficha.arquivosPrivados) && !rootImage ? 'arquivos-restritos' : 'arquivos' }
     uploads.push(upload)
     if (rootImage) {
       const role = rootImage[1].toLowerCase()

@@ -1,4 +1,4 @@
-import type { AccessLevel, ContentMode, OfferMatchType, Item, ItemKind, Module, ModuleWithItems, Product, ProductLink, ProductRole, StoreRef } from '@/lib/domain/types'
+import type { AccessLevel, ContentMode, OfferMatchType, Item, ItemKind, Module, ModuleWithItems, NoticeProduct, Product, ProductLink, ProductRole, StoreRef } from '@/lib/domain/types'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 export const PRODUCT_COLUMNS =
@@ -202,20 +202,20 @@ export async function getProductsForCode(code: string): Promise<{ id: string; ti
   return getProductsForOrder(code, null)
 }
 
-export async function getProductsForOrder(code: string, offerId: string | null): Promise<{ id: string; title: string }[]> {
+export async function getProductsForOrder(code: string, offerId: string | null): Promise<NoticeProduct[]> {
   let query = createAdminClient()
     .from('offers')
-    .select('offer_products(products(id, title, sort_order, is_published))')
+    .select('offer_products(products(id, title, role, sort_order, is_published))')
     .eq('payt_product_code', code)
   query = offerId ? query.eq('id', offerId) : query.eq('match_type', 'product')
   const { data, error } = await query.maybeSingle()
   if (error) throw error
   if (!data) return []
 
-  type Linked = { id: string; title: string; sort_order: number; is_published: boolean }
+  type Linked = { id: string; title: string; role: ProductRole; sort_order: number; is_published: boolean }
   return (data.offer_products as unknown as { products: Linked | null }[])
     .map((row) => row.products)
     .filter((p): p is Linked => p !== null && p.is_published)
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map((p) => ({ id: p.id, title: p.title }))
+    .map((p) => ({ id: p.id, title: p.title, role: p.role }))
 }

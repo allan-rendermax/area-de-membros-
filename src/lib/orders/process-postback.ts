@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
-import type { AccessNotice, CustomerRow, EmailKind, NoticeResult, OrderStatus, StoreRef } from '@/lib/domain/types'
+import type { AccessNotice, CustomerRow, EmailKind, NoticeProduct, NoticeResult, OrderStatus, StoreRef } from '@/lib/domain/types'
 import { parsePaytPostback, type PaytProductLine } from '@/lib/payt/parse'
 import { mapPaytStatus } from '@/lib/payt/status'
 
@@ -47,7 +47,7 @@ export interface PostbackRepo {
   findCustomerByEmail(email: string): Promise<CustomerRow | null>
   // created = false quando outro aviso simultâneo criou o cliente primeiro.
   createCustomer(email: string, name: string): Promise<{ customer: CustomerRow; created: boolean }>
-  getProductsForOrder(code: string, offerId: string | null): Promise<{ id: string; title: string }[]>
+  getProductsForOrder(code: string, offerId: string | null): Promise<NoticeProduct[]>
   hasNoticeForProducts(customerId: string, storeId: string, productIds: string[]): Promise<boolean>
   logFailedNotice(entry: {
     storeId: string
@@ -99,8 +99,8 @@ function storesOf(lines: Line[]): StoreRef[] {
   return [...stores.values()]
 }
 
-async function productsFor(repo: PostbackRepo, lines: Line[]): Promise<{ id: string; title: string }[]> {
-  const products = new Map<string, { id: string; title: string }>()
+async function productsFor(repo: PostbackRepo, lines: Line[]): Promise<NoticeProduct[]> {
+  const products = new Map<string, NoticeProduct>()
   for (const line of lines) {
     for (const product of await repo.getProductsForOrder(line.product.code, line.offerId)) {
       if (!products.has(product.id)) products.set(product.id, product)
@@ -194,7 +194,7 @@ export async function processPostback(
 
         for (const store of storesOf(identityLines)) {
           const storeLines = identityLines.filter((l) => l.store?.id === store.id)
-          let products: { id: string; title: string }[] = []
+          let products: NoticeProduct[] = []
           try {
             products = await productsFor(repo, storeLines)
             if (products.length === 0) {

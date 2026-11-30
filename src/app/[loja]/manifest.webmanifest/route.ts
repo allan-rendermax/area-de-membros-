@@ -1,11 +1,13 @@
 import { isValidStoreSlug } from '@/lib/content/slug'
 import { getStoreBySlug } from '@/lib/data/stores'
+import { storeInstall } from '@/lib/membros/theme'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ loja: string }> }) {
   const { loja } = await params
   const store = isValidStoreSlug(loja) ? await getStoreBySlug(loja) : null
   if (!store) return new Response('Not found', { status: 404 })
 
+  const install = storeInstall(store.slug)
   const manifest = {
     id: `/${store.slug}`,
     name: store.name,
@@ -13,13 +15,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loj
     start_url: `/${store.slug}`,
     scope: `/${store.slug}`,
     display: 'standalone',
-    background_color: '#0b0b0c',
-    theme_color: '#0b0b0c',
+    background_color: install.background,
+    theme_color: install.themeColor,
     lang: 'pt-BR',
     icons: [
-      { src: `/icons/${store.slug}/192`, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: `/icons/${store.slug}/512`, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: `/icons/${store.slug}/maskable`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: install.icon('192'), sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: install.icon('512'), sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: install.icon('maskable'), sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 

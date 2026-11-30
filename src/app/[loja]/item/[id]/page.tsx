@@ -11,6 +11,7 @@ import { getItemWithContext } from '@/lib/data/products'
 import { requireStoreSession } from '@/lib/membros/session'
 import { requireStorePreview } from '@/lib/membros/preview'
 import { loadContextualInput } from '@/lib/data/contextual-page'
+import { getMemberTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,7 +30,8 @@ export default async function ItemPage({ params, searchParams }: PageProps<'/[lo
   ])
   if (!ctx || ctx.product.storeId !== store.id || (!editorial && (!ctx.product.isPublished || !ctx.module.isPublished || !ctx.item.isPublished))) notFound()
   const complementScenario=typeof query.complementos==='string'?query.complementos:undefined
-  const contextualInput=store.memberLibraryMode==='grouped'?await loadContextualInput(store.id,new Set(levels?.keys()),preview,complementScenario):undefined
+  const app=getMemberTheme(store.slug)==='app'
+  const contextualInput=usesGroupedLibrary(store)?await loadContextualInput(store.id,new Set(levels?.keys()),preview,complementScenario,app):undefined
   const level = preview ? contextualPreviewLevel(ctx.product, preview, contextualInput) : levels?.get(ctx.product.id)
   if (!level) redirect(withPreview(`/${store.slug}?comprar=${ctx.product.slug}`, preview, complementScenario))
   if (!canAccessProductModule(level, ctx.module.requiredLevel, ctx.product.contentMode, editorial)) redirect(withPreview(`/${store.slug}/produto/${ctx.product.slug}?bloqueado=1`, preview, complementScenario))
@@ -37,5 +39,6 @@ export default async function ItemPage({ params, searchParams }: PageProps<'/[lo
   const embed = ctx.item.kind === 'video' ? toVideoEmbed(ctx.item.url) : null
   if (ctx.item.kind === 'video' && !embed) notFound()
   if (ctx.item.kind !== 'video' && !isHttpUrl(ctx.item.url)) notFound()
+  if (app && ctx.item.kind !== 'video') redirect(withPreview(`/${store.slug}/produto/${ctx.product.slug}`, preview, complementScenario))
   return renderItemContent({ ctx, store, customer, level, preview, blocked,contextualInput,complementScenario,requestedComplement:typeof query.complemento==='string'?query.complemento:undefined })
 }

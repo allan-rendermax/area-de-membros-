@@ -3,6 +3,8 @@ import type { Product, ContextualRelation } from '@/lib/domain/types'
 export type ContextualInput = {
   storeId: string; products: readonly Product[]; relations: readonly ContextualRelation[]
   granted: ReadonlySet<string>; includeDrafts?: boolean
+  /** Só para a prévia: produto contextual que não é complemento conta como principal. */
+  contextualMains?: boolean
 }
 export type OwnedGroup = { product: Product; complements: Product[] }
 export type LibraryProjection = { owned: OwnedGroup[]; discovery: Product[]; groupByProductId: Map<string,string> }

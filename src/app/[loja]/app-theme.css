@@ -1,0 +1,45 @@
+/* Tema da loja genérica. Toda regra começa pelo tema, inclusive nos modais, para não afetar outras lojas.
+   Nos botões, azul abre e baixa; laranja é só para comprar. */
+[data-member-theme="app"] {
+  color-scheme: light;
+  color: var(--member-texto);
+  overflow-wrap: break-word;
+  caret-color: var(--member-destaque);
+  -webkit-tap-highlight-color: rgb(0 100 214 / 0.12);
+  --member-fundo: #f4f7fc;
+  --member-superficie: #ffffff;
+  --member-superficie-2: #e8f0fb;
+  --member-borda: #cfd9e8;
+  --member-texto: #021537;
+  --member-texto-suave: #4a5a78;
+  --member-destaque: #0064d6;
+  --member-destaque-hover: #0052b0;
+  --member-focus: #0064d6;
+  --app-sobre-azul: #ffffff;
+  --app-topo: #021537;
+  --app-compra: #ff7703;
+  --app-compra-hover: #ff9238;
+}
+[data-member-theme="app"] .bg-destaque { color: var(--app-sobre-azul); }
+[data-member-theme="app"] .bg-whatsapp { background-color: #128c4a; color: var(--app-sobre-azul); }
+[data-member-theme="app"] ::selection { background: #bcd9ff; color: var(--member-texto); }
+[data-member-theme="app"] .app-title { letter-spacing: -0.02em; }
+[data-member-theme="app"] .app-title:not(.truncate) { text-wrap: balance; }
+[data-member-theme="app"] p:not(.truncate) { text-wrap: pretty; }
+[data-member-theme="app"] .app-topo { border-bottom: 3px solid var(--app-compra); background: var(--app-topo); color: var(--app-sobre-azul); }
+/* O formulário e os modais servem a todas as lojas. Aqui, só seguem os cantos e os estados desta. */
+[data-member-theme="app"] .rounded-md { border-radius: 0.75rem; }
+[data-member-theme="app"] :is(input, select) { border-color: #72839f; }
+[data-member-theme="app"] input[aria-invalid="true"] { border-color: #b3261e; }
+[data-member-theme="app"] :is(a, button):active { translate: 0 1px; }
+[data-member-theme="app"] button:disabled { cursor: progress; opacity: 0.9; }
+[data-member-theme="app"] :is(a, button, input, select, summary):focus-visible { outline: 2px solid var(--member-focus); outline-offset: 3px; }
+[data-member-theme="app"] .app-topo :is(a, button):focus-visible { outline-color: var(--app-sobre-azul); }
+[data-member-theme="app"] [role="alert"] { border-color: #e3a39d; background: #fdecea; color: #8c1d18; }
+[data-member-theme="app"] [role="alert"] a { min-height: 2.75rem; margin-top: 0; align-items: center; }
+[data-member-theme="app"] [role="dialog"] { border: 1px solid var(--member-borda); }
+[data-member-theme="app"]:has(> [role="dialog"]) { background-color: rgb(2 21 55 / 0.72); backdrop-filter: none; }
+/* Sem isto, o rodapé aparece no carregamento e pula quando a página fica pronta. */
+[data-member-theme="app"]:has([data-app-loading]) > footer { display: none; }
+/* O espaço lateral impede que o botão do WhatsApp cubra o texto. */
+[data-member-theme="app"] > footer { width: 100%; max-width: 36rem; margin-inline: auto; padding-inline: 5.5rem; padding-bottom: calc(7rem + env(safe-area-inset-bottom)); color: var(--member-texto-suave); font-size: 0.75rem; }

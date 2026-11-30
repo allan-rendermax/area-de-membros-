@@ -383,6 +383,28 @@ describe('processPostback', () => {
     ])
   })
 
+  it('reembolso com todos os códigos remove o pedido inteiro', async () => {
+    await run(bumps)
+    expect(repo.orders.map((o) => o.status)).toEqual(['pago', 'pago', 'pago'])
+    await run({ ...bumps, status: 'refunded' })
+    expect(repo.orders.map((o) => [o.productCode, o.status])).toEqual([
+      ['ATLAS-COMPLETO', 'reembolsado'],
+      ['BUMP-CHECKLIST', 'reembolsado'],
+      ['BUMP-PACK', 'reembolsado'],
+    ])
+  })
+
+  it('reembolso do principal não remove um bump comprado em outro pedido', async () => {
+    await run(paid)
+    await run({ ...paid, transaction_id: 'TX-BUMP', product: { name: 'Pack de Detalhes', code: 'BUMP-PACK' } })
+    expect(repo.orders.map((o) => o.status)).toEqual(['pago', 'pago'])
+    await run(withStatus('refunded'))
+    expect(repo.orders.map((o) => [o.transactionId, o.productCode, o.status])).toEqual([
+      [paid.transaction_id, 'ATLAS-COMPLETO', 'reembolsado'],
+      ['TX-BUMP', 'BUMP-PACK', 'pago'],
+    ])
+  })
+
   it('código desconhecido fica registrado sem travar o resto', async () => {
     const result = await run({ ...bumps, order_bumps: [{ name: 'Novo', code: 'DESCONHECIDO', price: 500 }] })
     expect(result).toMatchObject({ outcome: 'liberado', unknownCodes: ['DESCONHECIDO'], emailsSent: 1 })

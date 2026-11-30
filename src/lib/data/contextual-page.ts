@@ -5,9 +5,9 @@ import { previewIncludesDrafts,type PreviewContext } from '@/lib/membros/preview
 import { contextualPreviewRights } from '@/lib/membros/contextual-preview'
 import { listProducts } from './products'
 import { listContextualRelations } from './contextual-complements'
-export async function loadContextualInput(storeId:string,granted:ReadonlySet<string>,preview:PreviewContext,scenario?:string):Promise<ContextualInput> {
+export async function loadContextualInput(storeId:string,granted:ReadonlySet<string>,preview:PreviewContext,scenario?:string,contextualMains=false):Promise<ContextualInput> {
   const [products,result]=await Promise.all([listProducts(storeId),listContextualRelations(storeId)])
-  return {storeId,products,relations:result.relations,granted:preview?contextualPreviewRights(products,result.relations,preview,scenario):granted,includeDrafts:previewIncludesDrafts(preview)}
+  return {storeId,products,relations:result.relations,granted:preview?contextualPreviewRights(products,result.relations,preview,scenario,contextualMains):granted,includeDrafts:previewIncludesDrafts(preview),...(contextualMains?{contextualMains}:{})}
 }
 export function contextualLegacyComplement(input:ContextualInput,product:Product,storeSlug:string,preview:PreviewContext) {
   const target=input.products.find(p=>p.id===product.complementaryProductId)

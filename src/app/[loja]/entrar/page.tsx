@@ -1,3 +1,4 @@
+import { AppLogin } from '@/components/membros/app/app-login'
 import { InstallAppButton } from '@/components/membros/install-app-button'
 import { WhatsAppFloating } from '@/components/membros/whatsapp-button'
 import { ContentImage } from '@/components/membros/content-image'
@@ -28,7 +29,12 @@ export default async function EntrarPage({ params, searchParams }: PageProps<'/[
   const store = await getStore(loja)
   const stamp = freshFormStamp(env.loginGuardSecret)
   const support = supportHref(store, 'geral')
-  const architecture = getMemberTheme(store.slug) === 'arquitetura'
+  const turnstileSiteKey = env.turnstileSiteKey && env.turnstileSecretKey ? env.turnstileSiteKey : null
+  const formProps = { action: entrar.bind(null, store.slug), initialEmail: typeof email === 'string' ? email : '', stamp, turnstileSiteKey }
+  const theme = getMemberTheme(store.slug)
+  if (theme === 'app') return <AppLogin store={store} supportUrl={support} {...formProps} />
+
+  const architecture = theme === 'arquitetura'
   const loginImage = store.loginImageUrl ?? (architecture ? ARCHITECTURE_HERO : null)
 
   return (
@@ -67,12 +73,7 @@ export default async function EntrarPage({ params, searchParams }: PageProps<'/[
           <div className="rounded-2xl border border-borda bg-superficie/90 p-5 shadow-2xl backdrop-blur lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
             <h1 className="text-lg font-semibold">Entrar</h1>
             <p className="mt-1 text-sm text-texto-suave">Use o e-mail da sua compra. Sem senha.</p>
-            <EntrarForm
-              action={entrar.bind(null, store.slug)}
-              initialEmail={typeof email === 'string' ? email : ''}
-              stamp={stamp}
-              turnstileSiteKey={env.turnstileSiteKey && env.turnstileSecretKey ? env.turnstileSiteKey : null}
-            />
+            <EntrarForm {...formProps} />
             <div className="mt-5"><MaterialHelp href={support} context="login" /></div>
           </div>
           <div className="mt-6 flex justify-center lg:justify-start">

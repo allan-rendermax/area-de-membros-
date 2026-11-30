@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { DownloadIcon } from './icons'
 import { Modal } from './modal'
 
@@ -49,6 +49,12 @@ function isStandalone(): boolean {
 
 function isIos(): boolean {
   return /iphone|ipad|ipod/i.test(navigator.userAgent)
+}
+
+/** Guarda o convite do navegador nas telas sem o botão, para ele aparecer quando a pessoa abrir a Conta. */
+export function InstallPromptCapture() {
+  useEffect(() => register(), [])
+  return null
 }
 
 export function InstallAppButton({ className = '' }: { className?: string }) {

@@ -15,6 +15,7 @@ import { requireStoreSession } from '@/lib/membros/session'
 import { requireStorePreview } from '@/lib/membros/preview'
 import { privateFilePath } from '@/lib/content/private-files'
 import { downloadRedirect, downloadUnavailable } from '@/lib/content/download-response'
+import { getMemberTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export async function GET(request: Request, { params }: { params: Promise<{ loja: string; id: string }> }) {
   const { loja, id } = await params
@@ -30,7 +31,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ loja
 
   if (!ctx || ctx.product.storeId !== store.id || (!editorial && (!ctx.product.isPublished || !ctx.module.isPublished || !ctx.item.isPublished))) notFound()
   const complementScenario = query.get('complementos') ?? undefined
-  const contextualInput = preview && store.memberLibraryMode === 'grouped' ? await loadContextualInput(store.id, new Set(), preview, complementScenario) : undefined
+  const contextualInput = preview && usesGroupedLibrary(store) ? await loadContextualInput(store.id, new Set(), preview, complementScenario, getMemberTheme(store.slug) === 'app') : undefined
   const level = preview ? contextualPreviewLevel(ctx.product, preview, contextualInput) : levels?.get(ctx.product.id)
   if (!level) redirect(withPreview(`/${store.slug}?comprar=${ctx.product.slug}`, preview, complementScenario))
   if (!canAccessProductModule(level, ctx.module.requiredLevel, ctx.product.contentMode, editorial)) redirect(withPreview(`/${store.slug}/produto/${ctx.product.slug}?bloqueado=1`, preview, complementScenario))

@@ -1,6 +1,6 @@
-import type { AccessNotice, EmailKind } from '@/lib/domain/types'
+import type { AccessNotice, EmailKind, NoticeProduct } from '@/lib/domain/types'
 import { escapeHtml } from './html'
-import { getMemberTheme } from '@/lib/membros/theme'
+import { getMemberTheme, storeInstall } from '@/lib/membros/theme'
 import { getCommunityWhatsappUrl } from '@/lib/community/whatsapp'
 
 const COPY: Record<EmailKind, { subject: string; heading: string; intro: string; instructions: string; footer: string }> = {
@@ -27,26 +27,42 @@ const COPY: Record<EmailKind, { subject: string; heading: string; intro: string;
   },
 }
 
+// O cliente pode não reconhecer o nome da loja genérica: o assunto mostra o que ele comprou.
+function appSubject(products: NoticeProduct[]): string | null {
+  const main = products.find((product) => product.role === 'front') ?? products[0]
+  if (!main) return null
+  const others = products.length - 1
+  const suffix = others === 0 ? '' : others === 1 ? ' e mais 1 material' : ` e mais ${others} materiais`
+  return `Seu acesso: ${main.title}${suffix}`
+}
+
 export function accessNoticeEmail(notice: AccessNotice, loginUrl: string): { subject: string; html: string } {
-  const architecture = getMemberTheme(notice.store.slug) === 'arquitetura'
+  const memberTheme = getMemberTheme(notice.store.slug)
+  const architecture = memberTheme === 'arquitetura'
+  const app = memberTheme === 'app'
   // Keep the approved light layout; only brand accents vary by store.
   const theme = {
     background: '#eeeded', surface: '#ffffff', inset: '#f7f6f5', border: '#dedee1',
-    text: '#242426', muted: '#626266', body: '#515156', header: '#202022',
-    accent: architecture ? '#ff5a16' : '#c8192b',
-    action: architecture ? '#ffd53d' : '#c8192b',
+    text: '#242426', muted: '#626266', body: '#515156', header: app ? '#021537' : '#202022',
+    accent: architecture ? '#ff5a16' : app ? '#ff7703' : '#c8192b',
+    action: architecture ? '#ffd53d' : app ? '#0064d6' : '#c8192b',
     ink: architecture ? '#171717' : '#ffffff',
-    link: architecture ? '#a63b0f' : '#a71626',
+    link: architecture ? '#a63b0f' : app ? '#0064d6' : '#a71626',
   }
   const copy = COPY[notice.kind]
   const store = escapeHtml(notice.store.name)
-  const subject = (notice.kind === 'acesso_novo' && notice.products.length === 1
+  const defaultSubject = notice.kind === 'acesso_novo' && notice.products.length === 1
     ? `Seu acesso: ${notice.products[0].title} — liberado`
-    : `${copy.subject} — ${notice.store.name}`).replace(/[\r\n]+/g, ' ')
+    : `${copy.subject} — ${notice.store.name}`
+  const subject = ((app && appSubject(notice.products)) || defaultSubject).replace(/[\r\n]+/g, ' ')
   const firstName = notice.customerName.trim().split(/\s+/)[0]
   const greeting = firstName ? `Olá, ${escapeHtml(firstName)}!` : 'Olá!'
   const href = escapeHtml(loginUrl)
-  const brand = `${store}<span style="color:${theme.accent}">.</span>`
+  // Sem um endereço completo, o e-mail sai sem a logo: ela nunca pode impedir o envio do acesso.
+  const logo = app && URL.canParse(loginUrl) ? new URL(storeInstall(notice.store.slug).icon('192'), loginUrl).href : null
+  const brand = app
+    ? `${logo ? `<img src="${escapeHtml(logo)}" width="40" height="40" alt="" style="vertical-align:middle;margin-right:12px;border:0">` : ''}<span style="vertical-align:middle">${store}</span>`
+    : `${store}<span style="color:${theme.accent}">.</span>`
   const communityUrl = getCommunityWhatsappUrl(notice.store.communityWhatsappUrl)
   const community = communityUrl ? `<tr><td class="pad" style="padding:24px 42px 0"><p style="margin:0;font-size:14px;line-height:1.7;color:${theme.body}">Grupo do projeto: <a href="${escapeHtml(communityUrl)}" target="_blank" rel="noopener noreferrer" style="color:#127443;text-decoration:underline;text-underline-offset:3px">Entrar no grupo do WhatsApp</a></p></td></tr>` : ''
   const products = notice.products.length ? `<tr><td class="product" style="padding:0 42px">
@@ -67,7 +83,7 @@ ${notice.products.map((p, i) => `<h2 style="margin:${i ? '16px' : '0'} 0 0;font-
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="outer" align="center" style="padding:32px 20px">
 <!--[if mso]><table role="presentation" width="600"><tr><td><![endif]-->
 <table class="frame" width="100%" style="max-width:600px;border-collapse:collapse;background:${theme.surface}" role="presentation" cellpadding="0" cellspacing="0">
-<tr><td style="padding:24px 42px;background:${theme.header};color:#fff;border-bottom:4px solid ${theme.accent}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:21px;letter-spacing:-.5px;font-weight:bold">${brand}</td><td align="right" style="font-size:12px;color:#d3d3d6">Área de membros</td></tr></table></td></tr>
+<tr><td style="padding:24px 42px;background:${theme.header};color:#fff;border-bottom:4px solid ${theme.accent}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="font-size:21px;letter-spacing:-.5px;font-weight:bold">${brand}</td>${app ? '' : '<td align="right" style="font-size:12px;color:#d3d3d6">Área de membros</td>'}</tr></table></td></tr>
 <tr><td class="pad" style="padding:36px 42px 28px">
 <h1 class="title" style="margin:0 0 24px;font-size:28px;line-height:1.25;letter-spacing:-.5px;font-weight:bold">${copy.heading}</h1>
 <p style="margin:0;font-size:16px;line-height:1.65;margin-bottom:12px">${greeting}</p>

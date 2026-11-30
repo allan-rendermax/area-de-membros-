@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { assessProductReadiness } from '../../src/lib/access/product-readiness-core.mjs'
 import { normalizarOferta, validarOfertas } from './cadastro-identidade.mjs'
+import { LOJAS_SO_PRIVADAS } from './cadastro-plano.mjs'
 
 const BUCKET = 'arquivos'
 const PRIVATE_BUCKET = 'arquivos-restritos'
@@ -61,18 +62,20 @@ function readinessPreflight(plano, product, offers, links, modules, items) {
   }
 }
 
-function ownPublicFile(url, supabaseUrl) {
+function ownFileUnder(prefix, url, supabaseUrl) {
   if (typeof url !== 'string') return false
   try {
     const parsed = new URL(url)
     if (parsed.origin !== new URL(supabaseUrl).origin) return false
-    const prefix = '/storage/v1/object/public/arquivos/'
     if (parsed.pathname.startsWith(prefix)) return true
     return decodeURIComponent(parsed.pathname).startsWith(prefix)
   } catch {
     return false
   }
 }
+
+const ownPublicFile = (url, supabaseUrl) => ownFileUnder(`/storage/v1/object/public/${BUCKET}/`, url, supabaseUrl)
+const ownPrivateFile = (url, supabaseUrl) => ownFileUnder(`/storage/v1/object/authenticated/${PRIVATE_BUCKET}/`, url, supabaseUrl)
 
 function preflightCompleteFiles(db, plano, currentModules, currentItems) {
   function checkItem(item) {
@@ -88,6 +91,31 @@ function preflightCompleteFiles(db, plano, currentModules, currentItems) {
   }
   for (const modulo of currentModules.filter(row => row.required_level === 'complete' && !plano.modulos.some(incoming => incoming.title === row.title))) {
     for (const item of currentItems.filter(row => row.module_id === modulo.id)) checkItem(item)
+  }
+}
+
+// Produto só com arquivos privados: compara o produto inteiro, para um nome novo não burlar a trava.
+// Produto misto: protege o item privado que seria substituído (mesmo módulo e título).
+function preflightPrivacyChange(db, plano, currentModules, currentItems) {
+  const { nome, loja, arquivosPrivados } = plano.ficha
+  const isPublic = item => ownPublicFile(item.url, db.supabaseUrl)
+  const becomesPublic = item => item.arquivo ? (item.arquivo.bucket ?? BUCKET) === BUCKET : isPublic(item)
+  const privateItems = currentItems.filter(item => ownPrivateFile(item.url, db.supabaseUrl))
+  const hasPublic = currentItems.some(isPublic)
+  const sendsPublic = plano.arquivos.some(file => file.relativePath.startsWith('entregaveis/') && (file.bucket ?? BUCKET) === BUCKET)
+  const replacesPrivate = plano.modulos.some(modulo => {
+    const current = currentModules.find(row => row.title === modulo.title)
+    return modulo.itens.some(item => becomesPublic(item) && privateItems.some(row => row.module_id === current?.id && row.title === item.title))
+  })
+  if (replacesPrivate || (sendsPublic && privateItems.length > 0 && !hasPublic)) {
+    throw new Error(`${nome}: um arquivo privado deste produto passaria a ser público. Use arquivos: privados ou a ficha com planos. Nada foi enviado.`)
+  }
+  if (!arquivosPrivados && !LOJAS_SO_PRIVADAS.has(loja)) return
+  if (plano.modulos.some(modulo => modulo.itens.some(item => !item.arquivo && isPublic(item)))) {
+    throw new Error(`${nome}: um link aponta para o bucket público, mas a ficha pede arquivos privados. Coloque o arquivo em entregaveis. Nada foi enviado.`)
+  }
+  if (hasPublic) {
+    throw new Error(`${nome}: este produto já tem arquivo público e a ficha pede arquivos privados. Com autorização, apague o arquivo no Storage do Supabase antes de excluir o item no admin: excluir só o item mantém o link antigo aberto. Nada foi enviado.`)
   }
 }
 
@@ -135,7 +163,8 @@ export function validarLote(planos) {
     for (const file of plano.arquivos) {
       const bucket = file.bucket ?? BUCKET
       if (![BUCKET, PRIVATE_BUCKET].includes(bucket)) throw new Error(`Bucket inválido para ${file.relativePath}.`)
-      if (ficha.modoNiveis && file.relativePath.startsWith('entregaveis/') && bucket !== PRIVATE_BUCKET) throw new Error(`Entregável ${file.relativePath} deve usar bucket privado.`)
+      const privateOnly = ficha.modoNiveis || ficha.arquivosPrivados || LOJAS_SO_PRIVADAS.has(ficha.loja)
+      if (privateOnly && file.relativePath.startsWith('entregaveis/') && bucket !== PRIVATE_BUCKET) throw new Error(`Entregável ${file.relativePath} deve usar bucket privado.`)
     }
     const key = `${ficha.loja}/${ficha.slug}`
     if (keys.has(key)) throw new Error(`Produto repetido no lote: ${key}.`)
@@ -231,6 +260,7 @@ async function preflight(db, planos, { allowIncomplete = false } = {}) {
       }
     }
     preflightCompleteFiles(db, plano, modules, items)
+    preflightPrivacyChange(db, plano, modules, items)
     for (const { spec, existing } of offers) {
       if (existing && existing.store_id !== store.id) throw new Error(`Código Payt ${spec.codigo} já pertence a outra loja.`)
       if (existing && links.some(row => row.offer_id === existing.id && row.product_id !== product?.id)) {

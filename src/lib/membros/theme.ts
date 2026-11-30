@@ -1,10 +1,28 @@
-import type { Product } from '@/lib/domain/types'
+import type { Product, Store } from '@/lib/domain/types'
 
-export type MemberThemeName = 'arquitetura' | undefined
+export type MemberThemeName = 'arquitetura' | 'app' | undefined
 export const ARCHITECTURE_HERO = '/themes/arquitetura/hero.webp'
+export const APP_LOGO = '/themes/materiais/logo.webp'
+export const APP_SYMBOL = '/themes/materiais/simbolo.webp'
 
 export function getMemberTheme(slug: string): MemberThemeName {
-  return slug === 'arquitetura' ? 'arquitetura' : undefined
+  if (slug === 'arquitetura') return 'arquitetura'
+  return slug === 'materiais' ? 'app' : undefined
+}
+
+// O layout app nunca usa o catálogo antigo, que mostraria produtos de outras ofertas.
+export function usesGroupedLibrary(store: Pick<Store, 'slug' | 'memberLibraryMode'>): boolean {
+  return store.memberLibraryMode === 'grouped' || getMemberTheme(store.slug) === 'app'
+}
+
+// Cores e ícones que o celular usa para abrir e instalar a loja.
+export function storeInstall(slug: string) {
+  const app = getMemberTheme(slug) === 'app'
+  return {
+    background: app ? '#f4f7fc' : '#0b0b0c',
+    themeColor: app ? '#021537' : '#0b0b0c',
+    icon: (name: '192' | '512' | 'maskable') => (app ? `/themes/materiais/icone-${name}.png` : `/icons/${slug}/${name}`),
+  }
 }
 
 const covers = new Map([
@@ -13,7 +31,7 @@ const covers = new Map([
 ])
 
 export function withMemberArtwork<T extends Product>(product: T, storeSlug: string): T {
-  if (!getMemberTheme(storeSlug)) return product
+  if (getMemberTheme(storeSlug) !== 'arquitetura') return product
   return {
     ...product,
     coverUrl: product.coverUrl ?? covers.get(product.slug) ?? null,
