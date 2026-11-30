@@ -3,6 +3,7 @@ import type { Product } from '@/lib/domain/types'
 import type { AppOffer } from '@/lib/membros/app-library'
 import { withPreview } from '@/lib/membros/paths'
 import type { PreviewContext } from '@/lib/membros/preview-context'
+import { SUPPORT_EMAIL } from '@/lib/support/contact'
 import { isWhatsappHref } from '@/lib/support/whatsapp'
 import { LockIcon } from '../icons'
 import { AppCover } from './app-cover'
@@ -68,10 +69,12 @@ export function AppAvailable({ available, preview }: { available: AppOffer['avai
   )
 }
 
+// Sem WhatsApp nem link, mostra o e-mail escrito: dá para copiar se o celular não abrir um app de e-mail.
 export function AppSupportLink({ href, whatsappLabel = 'Falar no WhatsApp', className = '' }: { href: string | null; whatsappLabel?: string; className?: string }) {
-  if (!href) return null
+  const style = `inline-flex min-h-11 items-center font-semibold text-destaque underline underline-offset-4 ${className}`
+  if (!href) return <a href={`mailto:${SUPPORT_EMAIL}`} className={`${style} [overflow-wrap:anywhere]`}>Suporte: {SUPPORT_EMAIL}</a>
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`inline-flex min-h-11 items-center font-semibold text-destaque underline underline-offset-4 ${className}`}>
+    <a href={href} target="_blank" rel="noopener noreferrer" className={style}>
       {isWhatsappHref(href) ? whatsappLabel : 'Falar com o suporte'}
     </a>
   )
