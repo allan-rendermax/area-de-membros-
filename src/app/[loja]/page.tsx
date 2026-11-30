@@ -14,7 +14,7 @@ import { resolveResumeItem } from '@/lib/membros/resume-material'
 import { listRecentProductVisits } from '@/lib/data/item-access'
 import { requireStoreSession } from '@/lib/membros/session'
 import { supportHref } from '@/lib/support/whatsapp'
-import { getMemberTheme, withMemberArtwork } from '@/lib/membros/theme'
+import { getMemberTheme, usesGroupedLibrary, withMemberArtwork } from '@/lib/membros/theme'
 import { ArchitectureHero } from '@/components/membros/architecture-hero'
 import { requireStorePreview } from '@/lib/membros/preview'
 import { withPreview } from '@/lib/membros/paths'
@@ -22,6 +22,7 @@ import { listProducts } from '@/lib/data/products'
 import { arrangeComplementaryTracks, findRequestedComplement, selectComplementaryPairs } from '@/lib/access/product-complement'
 import { ComplementPoster, ComplementPurchasePrompt } from '@/components/membros/product-complement'
 import { renderContextualHome } from '@/components/membros/contextual-library-home'
+import { renderAppHome } from '@/components/membros/app/render-app-home'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,8 +33,9 @@ export default async function VitrinePage({ params, searchParams }: PageProps<'/
   const { store, customer } = await (preview ? requireStorePreview(loja) : requireStoreSession(loja))
   const [{ products, granted, levels }, recentVisits] = await Promise.all([
     customer ? loadStoreAccess(store.id, customer) : listProducts(store.id).then((products) => ({ products, levels: new Map<string, 'basic' | 'complete'>(), granted: new Set(preview === 'locked' ? [] : products.map((p) => p.id)) })),
-    customer && store.memberLibraryMode !== 'grouped' ? listRecentProductVisits(customer.id, store.id).catch(() => []) : Promise.resolve([]),
+    customer && !usesGroupedLibrary(store) ? listRecentProductVisits(customer.id, store.id).catch(() => []) : Promise.resolve([]),
   ])
+  if(getMemberTheme(store.slug)==='app')return renderAppHome({store,customer,products,granted,preview,query})
   if(store.memberLibraryMode==='grouped')return renderContextualHome({store,customer,products,granted,preview,query})
   const architecture = getMemberTheme(store.slug) === 'arquitetura'
   const shelf = buildShelf(products.map((product) => withMemberArtwork(product, store.slug)), granted, { includeDrafts: previewIncludesDrafts(preview) })

@@ -22,6 +22,10 @@ import { loadContextualInput } from '@/lib/data/contextual-page'
 import { projectProductComplements } from '@/lib/access/contextual-complements'
 import { ContextualComplementShelves } from '@/components/membros/contextual-complement-shelves'
 import { ComplementPurchasePrompt } from '@/components/membros/product-complement'
+import { AppProduct } from '@/components/membros/app/app-product'
+import { AppShell } from '@/components/membros/app/app-shell'
+import { buildAppOffers } from '@/lib/membros/app-library'
+import { getMemberTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +41,8 @@ export default async function ProdutoPage({ params, searchParams }: PageProps<'/
   ])
   if (!product || (!editorial && !product.isPublished)) notFound()
   const complementScenario=typeof query.complementos==='string'?query.complementos:undefined
-  const contextualInput=store.memberLibraryMode==='grouped'?await loadContextualInput(store.id,new Set(levels?.keys()),preview,complementScenario):undefined
+  const app=getMemberTheme(store.slug)==='app'
+  const contextualInput=usesGroupedLibrary(store)?await loadContextualInput(store.id,new Set(levels?.keys()),preview,complementScenario,app):undefined
   const level = preview ? contextualPreviewLevel(product, preview, contextualInput) : levels?.get(product.id)
   if (!level) redirect(withPreview(`/${store.slug}?comprar=${product.slug}`, preview,complementScenario))
 
@@ -49,6 +54,15 @@ export default async function ProdutoPage({ params, searchParams }: PageProps<'/
   const lockedModules = publishedModules.filter((module) => !editorial && level === 'basic' && !canAccessProductModule(level, module.requiredLevel, product.contentMode, editorial))
   const productHref = withPreview(`/${store.slug}/produto/${product.slug}`, preview, complementScenario)
   const blocked = !editorial && query.bloqueado === '1'
+  if (app && contextualInput) {
+    const supportUrl = supportHref(store, 'geral', customer?.email ?? null)
+    const offer = buildAppOffers(contextualInput).find((candidate) => candidate.main.id === product.id)
+    return (
+      <AppShell store={store} active={null} preview={preview} complementScenario={complementScenario} simulationHref={product.isPublished ? undefined : `/${store.slug}`} supportUrl={supportUrl}>
+        <AppProduct store={store} product={product} level={level} modules={modules} lockedModules={lockedModules} extras={offer?.extras ?? []} available={offer?.available ?? []} blocked={blocked} preview={preview} complementScenario={complementScenario} supportUrl={supportUrl} />
+      </AppShell>
+    )
+  }
   const firstItem = modules[0]?.items[0]
   if (firstItem) {
     return renderItemContent({

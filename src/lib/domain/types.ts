@@ -96,12 +96,14 @@ export type ProductLink = { productCode: string; offerId?: string; matchType?: O
 
 export type EmailKind = 'acesso_novo' | 'produto_novo' | 'reenvio'
 
+export type NoticeProduct = { id: string; title: string; role?: ProductRole }
+
 export type AccessNotice = {
   customerId: string
   to: string
   customerName: string
   store: StoreRef
-  products: { id: string; title: string }[]
+  products: NoticeProduct[]
   kind: EmailKind
   /** Vai ver a última oportunidade no 1º clique: o e-mail avisa. */
   lastChance?: boolean

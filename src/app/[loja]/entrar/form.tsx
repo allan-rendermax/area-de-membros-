@@ -2,6 +2,7 @@
 
 import Script from 'next/script'
 import { useActionState, useEffect } from 'react'
+import { useMemberTheme } from '@/components/membros/member-theme'
 import type { EntrarState } from './actions'
 
 type TurnstileWindow = Window & { turnstile?: { reset(): void } }
@@ -17,6 +18,7 @@ export function EntrarForm({
   stamp: string
   turnstileSiteKey: string | null
 }) {
+  const theme = useMemberTheme()
   const [state, formAction, pending] = useActionState(action, { error: null, email: initialEmail, supportHref: null })
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export function EntrarForm({
       {turnstileSiteKey && (
         <>
           <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
-          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme="dark" data-size="flexible" />
+          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme={theme === 'app' ? 'light' : 'dark'} data-size="flexible" />
         </>
       )}
 

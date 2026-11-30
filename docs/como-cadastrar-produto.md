@@ -55,6 +55,23 @@ Uma reexecução atualiza produto por loja e slug, módulo por título dentro do
 
 Falhas de rede podem deixar uploads ou registros parciais. Corrija a causa e reexecute a mesma pasta; o processo retoma pelos registros existentes. A validação inicial protege o lote contra pasta inválida ou arquivo ilegível, mas não constitui transação entre storage e banco.
 
+## Arquivos privados em produto com um só plano
+
+Sem planos, a ficha com `id` envia os entregáveis ao bucket público `arquivos`. Para usar o bucket privado `arquivos-restritos`, acrescente antes de `descricao`:
+
+```text
+organizacao: sections
+arquivos: privados
+```
+
+Capa e banner continuam públicos. `privados` é o único valor aceito. Na loja `materiais`, o campo é obrigatório em todas as fichas. A simulação mostra `(privado)` ou `(público)` ao lado de cada arquivo.
+
+O cadastro real confere o que já está salvo antes do primeiro envio e recusa três casos:
+
+- **Privado para público, em qualquer loja:** se todos os arquivos próprios do produto são privados, nenhum entregável pode ir para o bucket público. A trava olha o produto inteiro, então mudar o nome do item ou do módulo não a contorna. Se o produto já tem arquivos públicos e privados, a trava recusa só a troca de um item privado (mesmo módulo e título) por um público. Os outros extras privados são preservados.
+- **Link público em ficha privada:** com `arquivos: privados`, `links.txt` não pode apontar para o bucket público `arquivos`. Coloque o arquivo em `entregaveis`. Links externos continuam aceitos.
+- **Público para privado, só com `arquivos: privados`:** o produto ainda tem um arquivo público. Com autorização, apague o arquivo no Storage do Supabase **antes** de excluir o item no admin. Excluir só o item mantém o link antigo aberto. Fichas com planos mantêm a regra atual.
+
 ## Produto com Básico e Completo
 
 Há dois formatos aceitos: códigos Payt distintos por plano (abaixo) e um código Payt compartilhado com identificadores explícitos (seção seguinte). Eles não podem ser combinados na mesma ficha.

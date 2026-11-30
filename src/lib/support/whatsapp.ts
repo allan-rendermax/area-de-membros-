@@ -7,6 +7,14 @@ export function normalizeWhatsapp(value: string): string | null {
   return digits.length >= 10 && digits.length <= 15 ? digits : null
 }
 
+export function isWhatsappHref(href: string): boolean {
+  try {
+    return ['wa.me', 'api.whatsapp.com', 'www.whatsapp.com'].includes(new URL(href).hostname)
+  } catch {
+    return false
+  }
+}
+
 export function supportMessage(context: SupportContext, storeName: string, email?: string | null): string {
   if (context === 'nao_encontrado') {
     return email

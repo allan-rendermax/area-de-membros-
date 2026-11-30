@@ -29,6 +29,8 @@ async function env() {
   return { ...local, ...process.env }
 }
 
+const destino = file => file.bucket === 'arquivos-restritos' ? 'privado' : 'público'
+
 function printPlan(plano) {
   const { ficha } = plano
   console.log(`  Complementos: ${ficha.complementos===undefined?'preservar':ficha.complementos.length?ficha.complementos.join(', '):'limpar lista contextual'}; visibilidade: ${ficha.visibilidadeCatalogo ?? 'preservar'}.`)
@@ -48,8 +50,9 @@ function printPlan(plano) {
   if (ficha.checkoutUpgrade) console.log(`  Checkout upgrade: ${ficha.checkoutUpgrade}`)
   for (const modulo of plano.modulos) {
     console.log(`  Módulo ${modulo.sortOrder}: ${modulo.title} (${modulo.requiredLevel ?? 'basic'})`)
-    for (const item of modulo.itens) console.log(`    ${item.sortOrder}. ${item.title} — ${item.arquivo ? `${item.arquivo.size} B` : item.url}`)
+    for (const item of modulo.itens) console.log(`    ${item.sortOrder}. ${item.title} — ${item.arquivo ? `${item.arquivo.size} B (${destino(item.arquivo)})` : item.url}`)
   }
+  for (const image of Object.values(plano.imagens).filter(Boolean)) console.log(`  Imagem: ${image.relativePath} — ${image.size} B (${destino(image)})`)
   console.log(`  Arquivos: ${plano.arquivos.length}; total: ${plano.arquivos.reduce((sum, file) => sum + file.size, 0)} B`)
 }
 

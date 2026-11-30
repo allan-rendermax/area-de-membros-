@@ -3,6 +3,7 @@ import {
   type AccessNotice,
   type CustomerRow,
   type EmailKind,
+  type NoticeProduct,
   type NoticeResult,
   type OrderStatus,
   type StoreRef,
@@ -15,7 +16,7 @@ type FakeOrder = ApplyOrderInput & { id: string }
 
 export class FakeRepo implements PostbackRepo {
   storesByCode: Record<string, StoreRef> = { 'ATLAS-COMPLETO': ARQ, 'BUMP-CHECKLIST': ARQ, 'BUMP-PACK': ARQ }
-  productsByCode: Record<string, { id: string; title: string }[]> = {
+  productsByCode: Record<string, NoticeProduct[]> = {
     'ATLAS-COMPLETO': [{ id: 'p-atlas', title: 'Atlas Visual' }, { id: 'p-bonus1', title: 'Bônus 1' }],
     'BUMP-CHECKLIST': [{ id: 'p-check', title: 'Checklist de Vistoria' }],
     'BUMP-PACK': [{ id: 'p-pack', title: 'Pack de Detalhes' }],

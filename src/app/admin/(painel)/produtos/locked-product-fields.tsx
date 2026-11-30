@@ -5,6 +5,7 @@ import { MemberTheme } from '@/components/membros/member-theme'
 import type { Product } from '@/lib/domain/types'
 import { getMemberTheme } from '@/lib/membros/theme'
 import '@/app/[loja]/architecture.css'
+import '@/app/[loja]/app-theme.css'
 
 export function LockedProductFields({ product, draft, storeSlug, imageInput, fieldErrors = {}, disabled }: { product: Product | null; draft: Product; storeSlug: string; imageInput: ReactNode; fieldErrors?: Record<string, string>; disabled?: boolean }) {
   const error = (name: string) => fieldErrors[name] ? <p role="alert" className="text-sm text-red-600">{fieldErrors[name]}</p> : null

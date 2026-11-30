@@ -1,5 +1,6 @@
+import { AppLoading } from '@/components/membros/app/app-loading'
 import { ShelfSkeleton } from '@/components/membros/skeletons'
 
 export default function Loading() {
-  return <ShelfSkeleton />
+  return <AppLoading><ShelfSkeleton /></AppLoading>
 }
