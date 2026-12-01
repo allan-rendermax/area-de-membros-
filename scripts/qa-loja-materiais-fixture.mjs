@@ -2,7 +2,7 @@
 // Uso: node scripts/qa-loja-materiais-fixture.mjs [--app | --start]
 //   --app   abre também o Next em desenvolvimento; --start usa um build pronto.
 //   QA_COVERS_DIR   pasta opcional com kit.webp, metar.webp, e6b.webp e simulados.webp.
-// Entrar: /login?as=aluno|admin&next=/materiais   Cenário: /state?scenario=kit|kit1|kit3|bump|duas|none&mode=grouped|legacy&delay=0..3000
+// Entrar: /login?as=aluno|admin&next=/materiais   Cenário: /state?scenario=kit|kit1|kit3|bump|mecanico|aviacao|duas|semtrilha|none&mode=grouped|legacy&delay=0..3000
 import { spawn } from 'node:child_process'
 import { createHmac } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
@@ -34,19 +34,25 @@ const product = (n, store, slug, title, patch = {}) => ({
   complementary_product_id: null, is_featured: false, is_published: true, sort_order: n, catalog_visibility: 'contextual',
   editorial_revision: 0, created_at: now, updated_at: now, ...patch,
 })
-const bump = (n, store, slug, title, coverName) => product(n, store, slug, title, {
-  role: 'orderbump', checkout_url: `${backend}/checkout/${slug}`, cover_url: coverName ? cover(coverName) : null,
+const bump = (n, store, slug, title, coverName, track = '') => product(n, store, slug, title, {
+  role: 'orderbump', track, checkout_url: `${backend}/checkout/${slug}`, cover_url: coverName ? cover(coverName) : null,
 })
 const products = [
   product(1, 'materiais', 'kit', 'Mapa da Aprovação do Piloto Privado', {
-    cover_url: cover('kit'), description: 'Mais de 150 mapas mentais das 5 matérias da prova e 4 bônus para organizar os estudos.',
+    track: 'Aviação', checkout_url: `${backend}/checkout/kit`, cover_url: cover('kit'), description: 'Mais de 150 mapas mentais das 5 matérias da prova e 4 bônus para organizar os estudos.',
   }),
-  bump(2, 'materiais', 'metar', 'Caderno de Prática de METAR e TAF', 'metar'),
-  bump(3, 'materiais', 'e6b', 'Computador de Voo E6B Passo a Passo', 'e6b'),
-  bump(4, 'materiais', 'simulados', 'Simulados Visuais da Banca PP', 'simulados'),
-  product(5, 'materiais', 'outra-oferta', 'Outra oferta de teste', { description: 'Produto fictício de outro nicho.' }),
-  bump(6, 'materiais', 'bump-outra-oferta', 'Bump da outra oferta'),
+  bump(2, 'materiais', 'metar', 'Caderno de Prática de METAR e TAF', 'metar', 'Aviação'),
+  bump(3, 'materiais', 'e6b', 'Computador de Voo E6B Passo a Passo', 'e6b', 'Aviação'),
+  bump(4, 'materiais', 'simulados', 'Simulados Visuais da Banca PP', 'simulados', 'Aviação'),
+  product(5, 'materiais', 'outra-oferta', 'Outra oferta de teste', { track: 'Estoicismo', checkout_url: `${backend}/checkout/outra-oferta`, description: 'Produto fictício de outro nicho.' }),
+  bump(6, 'materiais', 'bump-outra-oferta', 'Bump da outra oferta', null, 'Estoicismo'),
   product(7, 'materiais', 'armadilha-catalogo', 'ARMADILHA: produto de catálogo', { catalog_visibility: 'catalog', checkout_url: `${backend}/checkout/armadilha` }),
+  product(8, 'materiais', 'mecanico', 'Mapas Visuais do Mecânico de Manutenção Aeronáutica', { track: '  aviacao ', checkout_url: `${backend}/checkout/mecanico` }),
+  bump(9, 'materiais', 'mec-bump', 'Bump do mecânico', null, 'Aviação'),
+  product(10, 'materiais', 'sem-trilha', 'Guia sem trilha'),
+  product(11, 'materiais', 'armadilha-upsell', 'ARMADILHA: upsell', { track: 'Aviação', role: 'upsell', checkout_url: `${backend}/checkout/armadilha-upsell` }),
+  product(12, 'materiais', 'armadilha-sem-link', 'ARMADILHA: sem link', { track: 'Aviação' }),
+  product(13, 'materiais', 'armadilha-rascunho', 'ARMADILHA: rascunho', { track: 'Aviação', is_published: false, checkout_url: `${backend}/checkout/armadilha-rascunho` }),
   product(20, 'arquitetura', 'atlas', 'Atlas Visual de Teste', { catalog_visibility: 'catalog', track: 'Atlas Visuais', is_featured: true }),
   bump(21, 'arquitetura', 'kit-obras', 'Kit de Obras de Teste'),
   product(22, 'arquitetura', 'atlas-novo', 'Outro Atlas de Teste', { catalog_visibility: 'catalog', track: 'Atlas Visuais', checkout_url: `${backend}/checkout/atlas-novo` }),
@@ -57,7 +63,7 @@ const relation = (store, parent, child, order) => ({
 })
 const relations = [
   relation('materiais', 'kit', 'metar', 0), relation('materiais', 'kit', 'e6b', 1), relation('materiais', 'kit', 'simulados', 2),
-  relation('materiais', 'outra-oferta', 'bump-outra-oferta', 0), relation('arquitetura', 'atlas', 'kit-obras', 0),
+  relation('materiais', 'mecanico', 'mec-bump', 0), relation('materiais', 'outra-oferta', 'bump-outra-oferta', 0), relation('arquitetura', 'atlas', 'kit-obras', 0),
 ]
 const FILES = { kit: ['Mapa da Aprovação do Piloto Privado', 'Bônus 1: Planner de Sessões de Estudo', 'Bônus 2: Folha de Prática de METAR e TAF', 'Bônus 3: Construtor de Perguntas para a Aula', 'Bônus 4: Controle de Progresso da Revisão'] }
 const modules = products.map((row, index) => ({
@@ -74,7 +80,7 @@ const offers = products.map((row, index) => ({
 
 const OWNED = {
   kit: ['kit'], kit1: ['kit', 'metar'], kit3: ['kit', 'metar', 'e6b', 'simulados'], bump: ['simulados'],
-  duas: ['kit', 'metar', 'outra-oferta'], none: [],
+  mecanico: ['mecanico'], aviacao: ['kit', 'mecanico'], duas: ['kit', 'metar', 'outra-oferta'], semtrilha: ['kit', 'sem-trilha'], none: [],
 }
 const ownedSlugs = () => [...(OWNED[state.scenario] ?? []), 'atlas', 'kit-obras']
 

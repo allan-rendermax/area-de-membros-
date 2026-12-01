@@ -8,12 +8,12 @@ import { isWhatsappHref } from '@/lib/support/whatsapp'
 import { LockIcon } from '../icons'
 import { AppCover } from './app-cover'
 
-type PreviewProps = { storeSlug: string; preview: PreviewContext; complementScenario?: string }
+type PreviewProps = { storeSlug: string; preview: PreviewContext; complementScenario?: string; niche?: string }
 
-export function AppSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+export function AppSection({ id, title, heading: Heading = 'h2', children }: { id: string; title: string; heading?: 'h2' | 'h3'; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-24 px-4 pt-8">
-      <h2 id={`${id}-titulo`} className="app-title mb-3 text-lg leading-tight font-bold">{title}</h2>
+      <Heading id={`${id}-titulo`} className="app-title mb-3 text-lg leading-tight font-bold">{title}</Heading>
       {children}
     </section>
   )
@@ -27,13 +27,13 @@ export function AppMainCover({ product }: { product: Product }) {
   )
 }
 
-export function AppExtras({ products, storeSlug, preview, complementScenario }: PreviewProps & { products: Product[] }) {
+export function AppExtras({ products, storeSlug, preview, complementScenario, niche }: PreviewProps & { products: Product[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3">
       {products.map((product) => (
         <li key={product.id} className="min-w-0">
           <Link
-            href={withPreview(`/${storeSlug}/produto/${product.slug}`, preview, complementScenario)}
+            href={withPreview(`/${storeSlug}/produto/${product.slug}`, preview, complementScenario, niche)}
             className="flex h-full flex-col overflow-hidden rounded-2xl border border-borda bg-superficie transition-colors hover:border-destaque"
           >
             <AppCover title={product.title} imageUrl={product.coverUrl} sizes="(min-width: 576px) 266px, 50vw" className="aspect-[2/3]" />

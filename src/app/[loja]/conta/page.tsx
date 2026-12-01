@@ -17,8 +17,9 @@ export default async function ContaPage({ params, searchParams }: PageProps<'/[l
 
   const supportUrl = supportHref(store, 'geral', customer?.email ?? null)
   const complementScenario = typeof query.complementos === 'string' ? query.complementos : undefined
+  const niche = typeof query.nicho === 'string' ? query.nicho : undefined
   return (
-    <AppShell store={store} active="account" preview={preview} complementScenario={complementScenario} supportUrl={supportUrl}>
+    <AppShell store={store} active="account" preview={preview} complementScenario={complementScenario} niche={niche} supportUrl={supportUrl}>
       <AppAccount store={store} email={customer?.email ?? ''} preview={preview} supportUrl={supportUrl} />
     </AppShell>
   )

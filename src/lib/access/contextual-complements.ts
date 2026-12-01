@@ -9,8 +9,8 @@ export type ContextualInput = {
 export type OwnedGroup = { product: Product; complements: Product[] }
 export type LibraryProjection = { owned: OwnedGroup[]; discovery: Product[]; groupByProductId: Map<string,string> }
 export type ProductComplements = { owned: Product[]; optional: Product[]; backParent: Product | null }
-const editorialOrder = (a: Product,b: Product) => a.sortOrder-b.sortOrder || a.id.localeCompare(b.id)
-function visible(input: ContextualInput): Product[] {
+export const editorialOrder = (a: Product,b: Product) => a.sortOrder-b.sortOrder || a.id.localeCompare(b.id)
+export function visible(input: ContextualInput): Product[] {
   return input.products.filter(p=>p.storeId===input.storeId && (p.isPublished || input.includeDrafts)).sort(editorialOrder)
 }
 export function eligibleContextualParent(input: ContextualInput, complementId: string): Product | null {
