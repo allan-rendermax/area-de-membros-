@@ -18,11 +18,12 @@ import { MemberTheme } from '@/components/membros/member-theme'
 import { LessonSkeleton, ShelfSkeleton } from '@/components/membros/skeletons'
 import { WhatsAppFloating } from '@/components/membros/whatsapp-button'
 import type { ModuleWithItems } from '@/lib/domain/types'
+import type { AppNiche, AppOffer } from '@/lib/membros/app-library'
 import { product } from '../fixtures/contextual-products'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
-const route = vi.hoisted(() => ({ pathname: '/materiais' }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: () => {} }), usePathname: () => route.pathname }))
+const route = vi.hoisted(() => ({ pathname: '/materiais', replace: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: route.replace }), usePathname: () => route.pathname }))
 
 const store = { id: 's1', slug: 'materiais', name: 'Nexus Center', memberLibraryMode: 'grouped' as const, logoUrl: null, supportUrl: null, supportWhatsapp: null, loginImageUrl: null }
 const support = 'https://wa.me/5564999999999?text=Ol%C3%A1'
@@ -31,12 +32,16 @@ const metar = product('metar', { title: 'Caderno de METAR', role: 'orderbump' })
 const e6b = product('e6b', { title: 'Computador de Voo', role: 'orderbump' })
 const other = product('outro', { title: 'Outro kit' })
 const offer = { main: kit, extras: [metar], available: [{ product: e6b, checkoutUrl: 'https://payt.site/e6b' }] }
+const mecanico = product('mecanico', { title: 'Mapas de mecânico' })
+const untitled = (...offers: AppOffer[]): AppNiche => ({ key: '', name: null, offers, more: [] })
+const aviacao: AppNiche = { key: 'aviacao', name: 'Aviação', offers: [offer], more: [{ product: mecanico, checkoutUrl: 'https://payt.site/mecanico' }] }
 
 function parse(element: ReactElement) {
   const html = renderToStaticMarkup(element)
   const doc = new DOMParser().parseFromString(html, 'text/html')
   const headings = [...doc.querySelectorAll('h1, h2')].map((node) => node.textContent?.trim())
-  return { html, doc, headings, text: doc.body.textContent ?? '' }
+  const outline = [...doc.querySelectorAll('h1, h2, h3')].map((node) => [node.tagName, node.textContent?.trim()])
+  return { html, doc, headings, outline, text: doc.body.textContent ?? '' }
 }
 function render<P extends object>(component: ComponentType<P>, props: P) {
   return parse(createElement(component, props))
@@ -46,7 +51,7 @@ let cleanup: (() => void) | undefined
 afterEach(() => { cleanup?.(); cleanup = undefined; vi.restoreAllMocks() })
 
 describe('início', () => {
-  const props = { store, customerName: 'Maria Souza', offers: [offer], preview: false as const, supportUrl: support, unavailable: false }
+  const props = { store, customerName: 'Maria Souza', niches: [untitled(offer)], preview: false as const, supportUrl: support, unavailable: false }
 
   it('mostra a saudação e as três seções na ordem aprovada', () => {
     const { headings, doc } = render(AppHome, props)
@@ -65,17 +70,17 @@ describe('início', () => {
   })
 
   it('oculta as seções vazias', () => {
-    const { headings } = render(AppHome, { ...props, offers: [{ main: kit, extras: [], available: [] }] })
+    const { headings } = render(AppHome, { ...props, niches: [untitled({ main: kit, extras: [], available: [] })] })
     expect(headings).toEqual(['Olá, Maria', 'Comece por aqui'])
   })
 
   it('mostra cada oferta em um bloco', () => {
-    const { headings } = render(AppHome, { ...props, offers: [offer, { main: other, extras: [], available: [] }] })
+    const { headings } = render(AppHome, { ...props, niches: [untitled(offer, { main: other, extras: [], available: [] })] })
     expect(headings).toEqual(['Olá, Maria', 'Comece por aqui', 'Seus extras', 'Complete seu material', 'Também é seu'])
   })
 
   it('explica a falta de compra e oferece suporte', () => {
-    const { headings, text, doc } = render(AppHome, { ...props, customerName: '', offers: [] })
+    const { headings, text, doc } = render(AppHome, { ...props, customerName: '', niches: [] })
     expect(headings).toEqual(['Olá', 'Nenhum material liberado ainda'])
     expect(text).toContain('assim que o pagamento for confirmado')
     expect(doc.querySelector(`a[href="${support}"]`)).not.toBeNull()
@@ -91,6 +96,45 @@ describe('início', () => {
     expect(doc.querySelector('a[href="/materiais/produto/kit?previa=1&simular=complete&complementos=one"]')).not.toBeNull()
     expect(html).not.toContain('https://payt.site/e6b')
     expect(doc.body.textContent).toContain('Desbloquear')
+  })
+})
+
+describe('início separado por nicho', () => {
+  const props = { store, customerName: 'Maria Souza', niches: [aviacao], preview: false as const, supportUrl: support, unavailable: false }
+  const estoicismo: AppNiche = { key: 'estoicismo', name: 'Estoicismo', offers: [{ main: other, extras: [metar], available: [] }], more: [] }
+
+  it('mostra o nome do nicho acima das seções e termina com os outros produtos dele', () => {
+    const { outline, doc } = render(AppHome, props)
+    expect(outline).toEqual([
+      ['H1', 'Olá, Maria'], ['H2', 'Aviação'], ['H3', 'Comece por aqui'], ['H3', 'Seus extras'], ['H3', 'Complete seu material'], ['H3', 'Mais de Aviação'],
+    ])
+    expect(doc.querySelector('#nicho-1-titulo')?.textContent).toBe('Aviação')
+    expect(doc.querySelector('section[aria-labelledby="nicho-1-titulo"]')?.textContent).toContain('Mapas de mecânico')
+  })
+
+  it('leva o produto do mesmo nicho só para o checkout', () => {
+    const { doc } = render(AppHome, props)
+    const link = doc.querySelector('a[href="https://payt.site/mecanico"]')!
+    expect([link.getAttribute('target'), link.getAttribute('rel'), link.getAttribute('aria-label')])
+      .toEqual(['_blank', 'noopener noreferrer', 'Desbloquear Mapas de mecânico (abre em nova aba)'])
+    expect(doc.querySelector('a[href="/materiais/produto/mecanico"]')).toBeNull()
+    expect(render(AppHome, { ...props, preview: 'complete' as const }).html).not.toContain('https://payt.site/mecanico')
+  })
+
+  it('separa dois nichos, com um só começo e sem repetir ids', () => {
+    const { outline, doc } = render(AppHome, { ...props, niches: [aviacao, estoicismo] })
+    expect(outline.map(([, title]) => title)).toEqual([
+      'Olá, Maria', 'Aviação', 'Comece por aqui', 'Seus extras', 'Complete seu material', 'Mais de Aviação', 'Estoicismo', 'Também é seu', 'Seus extras',
+    ])
+    const ids = [...doc.querySelectorAll('[id]')].map((node) => node.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const section of doc.querySelectorAll('section[aria-labelledby]')) expect(ids).toContain(section.getAttribute('aria-labelledby'))
+  })
+
+  it('mostra a compra sem trilha sem dar a ela o nome de outro nicho', () => {
+    const { outline, doc } = render(AppHome, { ...props, niches: [untitled({ main: other, extras: [], available: [] }), aviacao] })
+    expect(outline.slice(0, 4)).toEqual([['H1', 'Olá, Maria'], ['H2', 'Comece por aqui'], ['H2', 'Aviação'], ['H3', 'Também é seu']])
+    expect(doc.querySelector('[aria-labelledby="nicho-1-titulo"]')).toBeNull()
   })
 })
 
@@ -206,7 +250,7 @@ describe('estrutura, login e conta', () => {
   })
 
   it('reserva o laranja para comprar e o azul para abrir e baixar', () => {
-    const { doc } = render(AppHome, { store, customerName: '', offers: [offer], preview: false as const, supportUrl: null, unavailable: false })
+    const { doc } = render(AppHome, { store, customerName: '', niches: [untitled(offer)], preview: false as const, supportUrl: null, unavailable: false })
     expect(doc.querySelector('a[href="https://payt.site/e6b"]')?.className).toContain('bg-(--app-compra)')
     const open = [...doc.querySelectorAll('a[href="/materiais/produto/kit"] span')].find((node) => node.textContent?.trim() === 'Abrir')
     expect(open?.className).toContain('bg-destaque')
@@ -252,6 +296,67 @@ describe('estrutura, login e conta', () => {
     expect(doc.querySelector('a[href="/materiais/conta?previa=1&simular=basic"]')).not.toBeNull()
   })
 
+  const options = [{ value: 'p:kit', label: 'Aviação: Kit' }, { value: 'n:estoicismo', label: 'Estoicismo' }]
+  const nicheSelect = 'select[aria-label="Simular nicho ou compra"]'
+
+  it('mostra o seletor de nicho só na prévia e só com 2 ou mais opções', () => {
+    const { doc } = render(AppShell, { ...shell, preview: 'complete' as const, nicheOptions: options, niche: 'n:estoicismo' })
+    expect([...doc.querySelectorAll(`${nicheSelect} option`)].map((option) => option.textContent)).toEqual(['Aviação: Kit', 'Estoicismo'])
+    expect(doc.querySelector(`${nicheSelect} option[selected]`)?.textContent).toBe('Estoicismo')
+    for (const patch of [{ preview: false as const, nicheOptions: options }, { preview: 'complete' as const, nicheOptions: options.slice(1) }, { preview: 'complete' as const }]) {
+      expect(render(AppShell, { ...shell, ...patch }).doc.querySelector(nicheSelect)).toBeNull()
+    }
+  })
+
+  it('troca o nicho e apaga do endereço o pedido de compra anterior', () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    cleanup = () => { act(() => root.unmount()); container.remove(); window.history.replaceState(null, '', '/') }
+    window.history.replaceState(null, '', '/materiais?previa=1&simular=complete&complementos=one&comprar=mecanico&complemento=metar')
+    act(() => root.render(createElement(AppShell, { ...shell, preview: 'complete' as const, nicheOptions: options, niche: 'p:kit' })))
+    const select = container.querySelector<HTMLSelectElement>(nicheSelect)!
+    route.replace.mockClear()
+    act(() => { select.value = 'n:estoicismo'; select.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(route.replace).toHaveBeenCalledWith('/materiais?previa=1&simular=complete&complementos=one&nicho=n%3Aestoicismo')
+  })
+
+  it.each([
+    ['o modo', 'select[aria-label="Modo de visualização"]', 'basic', '/materiais?previa=1&simular=basic&nicho=n%3Aestoicismo'],
+    ['os complementos', 'select[aria-label="Simular compra de complementos"]', 'one', '/materiais/produto/outro?previa=1&complementos=one&nicho=n%3Aestoicismo'],
+  ])('ao trocar %s, mantém o nicho em uso mesmo quando ele não está no endereço', (_case, selector, value, expected) => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    cleanup = () => { act(() => root.unmount()); container.remove(); window.history.replaceState(null, '', '/') }
+    const change = (niche?: string) => {
+      window.history.replaceState(null, '', '/materiais/produto/outro?previa=1')
+      act(() => root.render(createElement(AppShell, { ...shell, preview: 'editorial' as const, niche, simulationHref: '/materiais' })))
+      const select = container.querySelector<HTMLSelectElement>(selector)!
+      route.replace.mockClear()
+      act(() => { select.value = value; select.dispatchEvent(new Event('change', { bubbles: true })) })
+      return route.replace.mock.calls[0][0]
+    }
+    expect(change('n:estoicismo')).toBe(expected)
+    expect(change()).toBe(expected.replace('&nicho=n%3Aestoicismo', ''))
+  })
+
+  it('mantém o nicho da prévia nos links das telas e não o usa fora da prévia', () => {
+    const query = '?previa=1&simular=complete&complementos=one&nicho=p%3Akit'
+    const context = { preview: 'complete' as const, complementScenario: 'one', niche: 'p:kit' }
+    const home = { store, customerName: '', niches: [aviacao], supportUrl: null, unavailable: false }
+    const screen = { store, product: kit, level: 'complete' as const, blocked: false, supportUrl: null, modules: [], lockedModules: [], extras: [metar], available: [] }
+    const hrefs = (doc: Document) => [...doc.querySelectorAll('a[href^="/materiais"]')].map((link) => link.getAttribute('href'))
+    expect(hrefs(render(AppShell, { ...shell, ...context }).doc)).toEqual(expect.arrayContaining([`/materiais${query}`, `/materiais/conta${query}`]))
+    expect(hrefs(render(AppHome, { ...home, ...context }).doc)).toEqual([`/materiais/produto/kit${query}`, `/materiais/produto/metar${query}`])
+    expect(hrefs(render(AppProduct, { ...screen, ...context }).doc)).toEqual([`/materiais${query}`, `/materiais/produto/metar${query}`])
+    for (const { html } of [
+      render(AppShell, { ...shell, niche: 'p:kit' }),
+      render(AppHome, { ...home, preview: false as const, niche: 'p:kit' }),
+      render(AppProduct, { ...screen, preview: false as const, niche: 'p:kit' }),
+    ]) expect(html).not.toContain('nicho=')
+  })
+
   it('não muda o botão de WhatsApp das outras telas', () => {
     expect(render(WhatsAppFloating, { href: support }).html).toContain(
       'class="fixed right-5 bottom-5 z-40 grid h-14 w-14 place-items-center rounded-full bg-whatsapp text-texto shadow-lg hover:brightness-110"',
@@ -278,7 +383,7 @@ describe('estrutura, login e conta', () => {
     const login = { store, supportUrl: null, action: async () => ({ error: null, email: '', supportHref: null }), initialEmail: '', stamp: 's', turnstileSiteKey: null }
     for (const { doc } of [
       render(AppLogin, login),
-      render(AppHome, { store, customerName: '', offers: [], preview: false as const, supportUrl: null, unavailable: false }),
+      render(AppHome, { store, customerName: '', niches: [], preview: false as const, supportUrl: null, unavailable: false }),
       render(AppProduct, product),
       render(AppAccount, { store, email: 'a@example.test', preview: false as const, supportUrl: null }),
     ]) {

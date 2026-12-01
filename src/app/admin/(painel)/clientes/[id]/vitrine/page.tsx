@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ui } from '@/components/admin/ui'
+import { AppHome } from '@/components/membros/app/app-home'
 import { Carousel } from '@/components/membros/carousel'
 import { LockedPoster } from '@/components/membros/locked-poster'
 import { PosterLink } from '@/components/membros/poster-card'
@@ -9,8 +10,13 @@ import { getAdminStore } from '@/lib/admin/current-store'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { isUuid } from '@/lib/content/url'
 import { loadStoreAccess } from '@/lib/data/access'
+import { listContextualRelations } from '@/lib/data/contextual-complements'
 import { getCustomer } from '@/lib/data/customers'
 import { listRecentProductIds } from '@/lib/data/item-access'
+import { buildAppNiches } from '@/lib/membros/app-library'
+import { getMemberTheme } from '@/lib/membros/theme'
+import { supportHref } from '@/lib/support/whatsapp'
+import '@/app/[loja]/app-theme.css'
 
 export default async function ClienteVitrinePage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin()
@@ -19,10 +25,46 @@ export default async function ClienteVitrinePage({ params }: { params: Promise<{
   const customer = await getCustomer(id)
   if (!customer) notFound()
   const store = await getAdminStore()
+  const app = getMemberTheme(store.slug) === 'app'
   const [{ products, granted }, recentIds] = await Promise.all([
     loadStoreAccess(store.id, customer.email),
-    listRecentProductIds(customer.id, store.id),
+    app ? [] : listRecentProductIds(customer.id, store.id),
   ])
+  const notice = (
+    <div className={ui.notice}>
+      <p>Prévia do que {customer.email} vê na loja {store.name}. Somente leitura.</p>
+      <Link href={`/admin/clientes/${id}`} className="mt-2 inline-block underline">Voltar para a ficha</Link>
+    </div>
+  )
+  if (app) {
+    if (customer.blockedAt) {
+      return (
+        <div className="flex flex-col gap-6 pb-24">
+          {notice}
+          <p role="status" className={ui.notice}>Este cliente está bloqueado e não consegue entrar na loja.</p>
+        </div>
+      )
+    }
+    const { relations, available } = await listContextualRelations(store.id)
+    return (
+      <div className="flex flex-col gap-6 pb-24">
+        {notice}
+        <div data-member-theme="app" className="mx-auto w-full max-w-xl overflow-hidden rounded-2xl border border-borda bg-fundo pb-6 text-texto">
+          {/* inert: mostra a tela do cliente, mas nenhum link recebe clique ou teclado. */}
+          <div inert>
+            <AppHome
+              store={store}
+              customerName={customer.name ?? ''}
+              niches={buildAppNiches({ storeId: store.id, products, relations, granted }, available)}
+              preview={false}
+              supportUrl={supportHref(store, 'geral', customer.email)}
+              unavailable={false}
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
   const shelf = buildShelf(products, granted)
   const tracks = buildTracks(shelf)
   const continuing = recentIds.flatMap((recentId) => shelf.unlocked.filter((p) => p.id === recentId))
@@ -30,10 +72,7 @@ export default async function ClienteVitrinePage({ params }: { params: Promise<{
 
   return (
     <div className="flex flex-col gap-6 pb-24">
-      <div className={ui.notice}>
-        <p>Prévia do que {customer.email} vê na loja {store.name}. Somente leitura.</p>
-        <Link href={`/admin/clientes/${id}`} className="mt-2 inline-block underline">Voltar para a ficha</Link>
-      </div>
+      {notice}
       <div className="relative flex flex-col gap-8 pt-6">
         {continuing.length > 0 && (
           <Carousel title="Continuar">

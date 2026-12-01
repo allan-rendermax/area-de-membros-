@@ -19,6 +19,7 @@ import { toVideoEmbed } from '@/lib/content/video'
 import { requireStorePreview } from '@/lib/membros/preview'
 import { withPreview } from '@/lib/membros/paths'
 import { loadContextualInput } from '@/lib/data/contextual-page'
+import { resolveNichePreview } from '@/lib/membros/niche-preview'
 import { projectProductComplements } from '@/lib/access/contextual-complements'
 import { ContextualComplementShelves } from '@/components/membros/contextual-complement-shelves'
 import { ComplementPurchasePrompt } from '@/components/membros/product-complement'
@@ -42,9 +43,11 @@ export default async function ProdutoPage({ params, searchParams }: PageProps<'/
   if (!product || (!editorial && !product.isPublished)) notFound()
   const complementScenario=typeof query.complementos==='string'?query.complementos:undefined
   const app=getMemberTheme(store.slug)==='app'
-  const contextualInput=usesGroupedLibrary(store)?await loadContextualInput(store.id,new Set(levels?.keys()),preview,complementScenario,app):undefined
+  const requestedNiche=app && typeof query.nicho==='string'?query.nicho:undefined
+  const contextualInput=usesGroupedLibrary(store)?await loadContextualInput(store.id,new Set(levels?.keys()),preview,complementScenario,app,app?{requested:requestedNiche,focusId:product.id}:undefined):undefined
   const level = preview ? contextualPreviewLevel(product, preview, contextualInput) : levels?.get(product.id)
-  if (!level) redirect(withPreview(`/${store.slug}?comprar=${product.slug}`, preview,complementScenario))
+  const niche=app && contextualInput?resolveNichePreview(contextualInput.products,contextualInput.relations,preview,requestedNiche,product.id).value:undefined
+  if (!level) redirect(withPreview(`/${store.slug}?comprar=${product.slug}`, preview,complementScenario,niche ?? requestedNiche))
 
   const publishedModules = (await listModulesWithItems(product.id, { publishedOnly: !editorial }))
     .filter((module) => editorial || module.isPublished)
@@ -58,8 +61,8 @@ export default async function ProdutoPage({ params, searchParams }: PageProps<'/
     const supportUrl = supportHref(store, 'geral', customer?.email ?? null)
     const offer = buildAppOffers(contextualInput).find((candidate) => candidate.main.id === product.id)
     return (
-      <AppShell store={store} active={null} preview={preview} complementScenario={complementScenario} simulationHref={product.isPublished ? undefined : `/${store.slug}`} supportUrl={supportUrl}>
-        <AppProduct store={store} product={product} level={level} modules={modules} lockedModules={lockedModules} extras={offer?.extras ?? []} available={offer?.available ?? []} blocked={blocked} preview={preview} complementScenario={complementScenario} supportUrl={supportUrl} />
+      <AppShell store={store} active={null} preview={preview} complementScenario={complementScenario} niche={niche} simulationHref={product.isPublished ? undefined : `/${store.slug}`} supportUrl={supportUrl}>
+        <AppProduct store={store} product={product} level={level} modules={modules} lockedModules={lockedModules} extras={offer?.extras ?? []} available={offer?.available ?? []} blocked={blocked} preview={preview} complementScenario={complementScenario} niche={niche} supportUrl={supportUrl} />
       </AppShell>
     )
   }

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Store } from '@/lib/domain/types'
+import type { NicheOption } from '@/lib/membros/niche-preview'
 import { withPreview } from '@/lib/membros/paths'
 import type { PreviewContext } from '@/lib/membros/preview-context'
 import { APP_LOGO, APP_SYMBOL } from '@/lib/membros/theme'
@@ -46,6 +47,8 @@ export function AppShell({
   active,
   preview,
   complementScenario,
+  nicheOptions,
+  niche,
   simulationHref,
   supportUrl,
 }: {
@@ -54,11 +57,13 @@ export function AppShell({
   active: 'home' | 'account' | null
   preview: PreviewContext
   complementScenario?: string
+  nicheOptions?: NicheOption[]
+  niche?: string
   simulationHref?: string
   supportUrl: string | null
 }) {
-  const homeHref = withPreview(`/${store.slug}`, preview, complementScenario)
-  const accountHref = withPreview(`/${store.slug}/conta`, preview, complementScenario)
+  const homeHref = withPreview(`/${store.slug}`, preview, complementScenario, niche)
+  const accountHref = withPreview(`/${store.slug}/conta`, preview, complementScenario, niche)
   const tabs = [
     { key: 'home', label: 'Início', href: homeHref, Icon: HomeIcon },
     { key: 'account', label: 'Conta', href: accountHref, Icon: AccountIcon },
@@ -69,7 +74,7 @@ export function AppShell({
       <InstallPromptCapture />
       {preview && (
         <div className="mx-auto flex w-full max-w-xl flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-superficie px-4 py-2 text-xs">
-          <PreviewControls preview={preview} simulationHref={simulationHref} contextual complementScenario={complementScenario} />
+          <PreviewControls preview={preview} simulationHref={simulationHref} contextual complementScenario={complementScenario} nicheOptions={nicheOptions} niche={niche} />
           <Link href="/admin/produtos" className="inline-flex min-h-9 items-center font-semibold text-destaque underline underline-offset-4">Voltar ao painel</Link>
         </div>
       )}

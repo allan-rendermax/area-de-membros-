@@ -22,6 +22,7 @@ export function AppProduct({
   blocked,
   preview,
   complementScenario,
+  niche,
   supportUrl,
 }: {
   store: Pick<Store, 'slug'>
@@ -34,9 +35,10 @@ export function AppProduct({
   blocked: boolean
   preview: PreviewContext
   complementScenario?: string
+  niche?: string
   supportUrl: string | null
 }) {
-  const href = (path: string) => withPreview(`/${store.slug}${path}`, preview, complementScenario)
+  const href = (path: string) => withPreview(`/${store.slug}${path}`, preview, complementScenario, niche)
   return (
     <>
       <div className="px-4 pt-3">
@@ -101,7 +103,7 @@ export function AppProduct({
 
       {extras.length > 0 && (
         <AppSection id="extras" title="Seus extras">
-          <AppExtras products={extras} storeSlug={store.slug} preview={preview} complementScenario={complementScenario} />
+          <AppExtras products={extras} storeSlug={store.slug} preview={preview} complementScenario={complementScenario} niche={niche} />
         </AppSection>
       )}
       {available.length > 0 && (

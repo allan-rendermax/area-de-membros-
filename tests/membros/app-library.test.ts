@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ContextualInput } from '@/lib/access/contextual-complements'
 import { loadContextualInput } from '@/lib/data/contextual-page'
-import { buildAppOffers } from '@/lib/membros/app-library'
+import { buildAppNiches, buildAppOffers } from '@/lib/membros/app-library'
+import type { Product } from '@/lib/domain/types'
 import { contextualPreviewLevel, contextualPreviewRights } from '@/lib/membros/contextual-preview'
 import { product, relation } from '../fixtures/contextual-products'
 
@@ -68,6 +69,92 @@ describe('ofertas do layout app', () => {
     const products = [kit, { ...bumps[0], isPublished: false }, bumps[1]]
     const foreign = [{ ...relation('kit', 'e6b'), storeId: 'outra' }, relation('kit', 'metar')]
     expect(summary(input(['kit'], { products, relations: foreign }))).toEqual([{ main: 'kit', extras: [], available: [] }])
+  })
+})
+
+describe('blocos por nicho', () => {
+  const main = (id: string, track: string, sortOrder: number, patch: Partial<Product> = {}) =>
+    product(id, { ...contextual, track, sortOrder, checkoutUrl: `https://payt.site/${id}`, ...patch })
+  const bump = (id: string, track: string, sortOrder: number) => main(id, track, sortOrder, { role: 'orderbump' })
+  const aviacao = main('kit', 'Aviação', 0)
+  const mecanico = main('mecanico', '  aviacao ', 2)
+  const estoico = main('estoico', 'Estoicismo', 4)
+  const solto = main('solto', ' ', 6)
+  const products = [aviacao, bump('metar', 'Aviação', 1), mecanico, bump('mec-bump', 'Aviação', 3), estoico, bump('diario', 'Estoicismo', 5), solto, main('solto-2', '', 7)]
+  const relations = [relation('kit', 'metar'), relation('mecanico', 'mec-bump'), relation('estoico', 'diario')]
+  const niches = (granted: string[], patch: Partial<ContextualInput> = {}) =>
+    buildAppNiches({ storeId: 's1', products, relations, granted: new Set(granted), ...patch })
+  const blocks = (granted: string[], patch: Partial<ContextualInput> = {}) => niches(granted, patch).map((niche) => ({
+    name: niche.name, mains: niche.offers.map((offer) => offer.main.id), more: niche.more.map((item) => item.product.id),
+  }))
+
+  it.each([
+    ['só o kit', ['kit'], [{ name: 'Aviação', mains: ['kit'], more: ['mecanico'] }]],
+    ['só o mecânico, com o nome do primeiro produto do nicho', ['mecanico'], [{ name: 'Aviação', mains: ['mecanico'], more: ['kit'] }]],
+    ['os dois de Aviação em um bloco só', ['kit', 'mecanico'], [{ name: 'Aviação', mains: ['kit', 'mecanico'], more: [] }]],
+    ['dois nichos, cada um no seu bloco', ['kit', 'estoico'], [
+      { name: 'Aviação', mains: ['kit'], more: ['mecanico'] }, { name: 'Estoicismo', mains: ['estoico'], more: [] },
+    ]],
+    ['um bump sem o principal', ['metar'], [{ name: 'Aviação', mains: ['metar'], more: ['kit', 'mecanico'] }]],
+    ['o produto sem trilha antes dos nichos', ['kit', 'solto'], [
+      { name: null, mains: ['solto'], more: [] }, { name: 'Aviação', mains: ['kit'], more: ['mecanico'] },
+    ]],
+    ['um produto sem trilha, sem oferecer outro sem trilha', ['solto'], [{ name: null, mains: ['solto'], more: [] }]],
+    ['nada sem compra', [], []],
+  ])('mostra %s', (_case, granted, expected) => {
+    expect(blocks(granted)).toEqual(expected)
+  })
+
+  it('mantém no nicho do principal um extra com outra trilha', () => {
+    const linked = [...relations.filter((row) => row.complementProductId !== 'diario'), relation('kit', 'diario')]
+    expect(blocks(['kit', 'diario'], { relations: linked })).toEqual([{ name: 'Aviação', mains: ['kit'], more: ['mecanico'] }])
+    expect(niches(['kit', 'diario'], { relations: linked })[0].offers[0].extras.map((item) => item.id)).toEqual(['diario'])
+  })
+
+  it('sem conseguir ler as ligações, mostra as compras e não oferece nada', () => {
+    const base = { storeId: 's1', products, relations: [] }
+    const failed = (granted: string[]) => buildAppNiches({ ...base, granted: new Set(granted) }, false)
+    expect(failed(['kit', 'diario']).map((block) => [block.name, block.offers.map((offer) => offer.main.id), block.more])).toEqual([[null, ['kit', 'diario'], []]])
+    expect(failed([])).toEqual([])
+  })
+
+  it('tira o nicho quando a pessoa perde o acesso', () => {
+    expect(blocks(['kit', 'estoico']).map((block) => block.name)).toEqual(['Aviação', 'Estoicismo'])
+    expect(blocks(['estoico'])).toEqual([{ name: 'Estoicismo', mains: ['estoico'], more: [] }])
+  })
+
+  it.each<[string, Partial<Product>]>([
+    ['sem link de compra', { checkoutUrl: null }],
+    ['com link inválido', { checkoutUrl: 'javascript:alert(1)' }],
+    ['em rascunho', { isPublished: false }],
+    ['que é upsell', { role: 'upsell' }],
+    ['que é bump', { role: 'orderbump' }],
+    ['de outra loja', { storeId: 'outra' }],
+    ['de outro nicho', { track: 'Estoicismo' }],
+  ])('não oferece produto %s', (_case, patch) => {
+    expect(blocks(['kit'], { products: products.map((item) => item.id === 'mecanico' ? { ...item, ...patch } : item) })[0].more).toEqual([])
+  })
+
+  it('não oferece complemento de um principal que a pessoa não comprou', () => {
+    expect(blocks(['kit'], { relations: [...relations, relation('estoico', 'mecanico')] })[0].more).toEqual([])
+    const foreign = { ...relation('estoico', 'mecanico'), storeId: 'outra' }
+    expect(blocks(['kit'], { relations: [...relations, foreign] })[0].more).toEqual(['mecanico'])
+  })
+
+  it('segue a ordem cadastrada e prefere o link do aluno', () => {
+    const first = main('primeiro', 'AVIAÇÃO', -1, { studentCheckoutUrl: 'https://payt.site/aluno' })
+    const [niche] = niches(['kit'], { products: [...products, first] })
+    expect(niche.name).toBe('AVIAÇÃO')
+    expect(niche.more.map((item) => [item.product.id, item.checkoutUrl])).toEqual([
+      ['primeiro', 'https://payt.site/aluno'], ['mecanico', 'https://payt.site/mecanico'],
+    ])
+  })
+
+  it('tira espaços a mais do nome e não junta nomes diferentes', () => {
+    const spaced = products.map((item) => item.id === 'kit' ? { ...item, track: '  Aviação   Civil ' } : item)
+    expect(blocks(['kit'], { products: spaced })).toEqual([{ name: 'Aviação Civil', mains: ['kit'], more: [] }])
+    const symbols = [main('cpp', 'C++', 0), main('csharp', 'C#', 1)]
+    expect(blocks(['cpp'], { products: symbols, relations: [] })).toEqual([{ name: 'C++', mains: ['cpp'], more: [] }])
   })
 })
 

@@ -2,9 +2,9 @@ import type { Product,ContextualRelation } from '@/lib/domain/types'
 import type { ContextualInput } from '@/lib/access/contextual-complements'
 import { previewAccessLevel,previewIncludesDrafts,type PreviewContext } from './preview-context'
 export type ComplementScenario='none'|'one'|'all'|'solo'
-export function contextualPreviewRights(products:readonly Product[],relations:readonly ContextualRelation[],preview:PreviewContext,scenario?:string,contextualMains=false):Set<string> {
+export function contextualPreviewRights(products:readonly Product[],relations:readonly ContextualRelation[],preview:PreviewContext,scenario?:string,contextualMains=false,only:ReadonlySet<string>|null=null):Set<string> {
   if(!preview || preview==='locked')return new Set()
-  const visible=products.filter(p=>p.isPublished || previewIncludesDrafts(preview))
+  const visible=products.filter(p=>(p.isPublished || previewIncludesDrafts(preview)) && (!only || only.has(p.id)))
   const targets=new Set(relations.map(r=>r.complementProductId))
   const choice=['none','one','all','solo'].includes(scenario ?? '')?scenario:previewIncludesDrafts(preview)?'all':'none'
   if(choice==='all')return new Set(visible.map(p=>p.id))
