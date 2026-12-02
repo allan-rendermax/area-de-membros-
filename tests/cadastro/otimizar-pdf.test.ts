@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -33,7 +34,7 @@ describe('otimização de PDF no cadastro', () => {
   it('troca o PDF de entregaveis pelo otimizado e não mexe na pasta do produto', async () => {
     const dir = await pasta()
     const cacheDir = await temp('otimizar-cache-')
-    const plano = await lerPastaProduto(dir)
+    const plano: any = await lerPastaProduto(dir)
     const executar = fakeExecutar(400)
     const resumo = await otimizarPdfsDosPlanos([plano], { cacheDir, executar, log: () => {} })
     const guia = plano.arquivos.find((f: { relativePath: string }) => f.relativePath === 'entregaveis/01 Guia.pdf')
@@ -53,7 +54,7 @@ describe('otimização de PDF no cadastro', () => {
     const cacheDir = await temp('otimizar-cache-')
     await otimizarPdfsDosPlanos([await lerPastaProduto(dir)], { cacheDir, executar: fakeExecutar(400), log: () => {} })
     const executar = fakeExecutar(400)
-    const plano = await lerPastaProduto(dir)
+    const plano: any = await lerPastaProduto(dir)
     await otimizarPdfsDosPlanos([plano], { cacheDir, executar, log: () => {} })
     expect(executar).not.toHaveBeenCalled()
     expect(plano.arquivos.find((f: { relativePath: string }) => f.relativePath.endsWith('.pdf')).size).toBe(400)
@@ -61,7 +62,7 @@ describe('otimização de PDF no cadastro', () => {
 
   it('mantém o original quando o ganho é pequeno', async () => {
     const dir = await pasta()
-    const plano = await lerPastaProduto(dir)
+    const plano: any = await lerPastaProduto(dir)
     const resumo = await otimizarPdfsDosPlanos([plano], { cacheDir: await temp('otimizar-cache-'), executar: fakeExecutar(990), log: () => {} })
     const guia = plano.arquivos.find((f: { relativePath: string }) => f.relativePath.endsWith('.pdf'))
     expect(resumo).toMatchObject({ otimizados: 0, mantidos: 1 })
@@ -71,7 +72,7 @@ describe('otimização de PDF no cadastro', () => {
 
   it('envia o original e avisa quando um PDF falha', async () => {
     const dir = await pasta()
-    const plano = await lerPastaProduto(dir)
+    const plano: any = await lerPastaProduto(dir)
     const lines: string[] = []
     const executar = vi.fn(async () => { throw new Error('PDF corrompido') })
     const resumo = await otimizarPdfsDosPlanos([plano], { cacheDir: await temp('otimizar-cache-'), executar, log: line => lines.push(line) })
