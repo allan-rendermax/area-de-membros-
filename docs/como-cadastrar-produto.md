@@ -55,6 +55,19 @@ Uma reexecução atualiza produto por loja e slug, módulo por título dentro do
 
 Falhas de rede podem deixar uploads ou registros parciais. Corrija a causa e reexecute a mesma pasta; o processo retoma pelos registros existentes. A validação inicial protege o lote contra pasta inválida ou arquivo ilegível, mas não constitui transação entre storage e banco.
 
+## PDFs otimizados automaticamente
+
+Simulação e cadastro real otimizam todo PDF de `entregaveis` com a receita do iLovePDF: imagens a 150 dpi no tamanho exibido, JPEG qualidade 60 e texto intacto. Em geral o arquivo fica de 60% a 90% menor, sem diferença visível.
+
+- A pasta do produto não muda. O PDF otimizado fica no cache `%USERPROFILE%\.cache\nexus-otimizacao-pdf` (ou `OTIMIZACAO_PDF_CACHE`), e é ele que sobe.
+- A simulação já otimiza e mostra o tamanho final. O cadastro real reaproveita o cache.
+- Se o ganho for menor que 3%, sobe o original ("já estava leve"). Se um PDF falhar, sobe o original com aviso.
+- O número de páginas é conferido. Capa, banner e outros formatos não passam pela otimização.
+- Precisa de Python com `pip install pymupdf pikepdf pillow`. Sem ele, o cadastro para antes de enviar.
+- Para enviar os originais, use `--sem-otimizar`.
+
+Script: `scripts/otimizar-pdf.py`. Uso avulso: `python scripts/otimizar-pdf.py entrada.pdf saida.pdf`.
+
 ## Arquivos privados em produto com um só plano
 
 Sem planos, a ficha com `id` envia os entregáveis ao bucket público `arquivos`. Para usar o bucket privado `arquivos-restritos`, acrescente antes de `descricao`:

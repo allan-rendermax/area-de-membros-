@@ -4,14 +4,15 @@ import { pathToFileURL } from 'node:url'
 import { parseEnv } from 'node:util'
 import { lerPastaProduto } from './lib/cadastro-pasta.mjs'
 import { avaliarPlanoLocal, executarPlanos, validarLote } from './lib/cadastro-executor.mjs'
+import { otimizarPdfsDosPlanos } from './lib/otimizar-pdf.mjs'
 
-function usage() { return 'Uso: node scripts/cadastrar-produto.mjs "<pasta>" [--todos] [--simular]' }
+function usage() { return 'Uso: node scripts/cadastrar-produto.mjs "<pasta>" [--todos] [--simular] [--sem-otimizar]' }
 
 function options(args) {
   const flags = new Set()
   let folder = null
   for (const arg of args) {
-    if (arg === '--todos' || arg === '--simular') {
+    if (arg === '--todos' || arg === '--simular' || arg === '--sem-otimizar') {
       if (flags.has(arg)) throw new Error(`Flag repetida: ${arg}. ${usage()}`)
       flags.add(arg)
     } else if (arg.startsWith('-')) throw new Error(`Flag desconhecida: ${arg}. ${usage()}`)
@@ -19,7 +20,7 @@ function options(args) {
     else folder = arg
   }
   if (!folder) throw new Error(usage())
-  return { folder: resolve(folder), todos: flags.has('--todos'), simular: flags.has('--simular') }
+  return { folder: resolve(folder), todos: flags.has('--todos'), simular: flags.has('--simular'), otimizar: !flags.has('--sem-otimizar') }
 }
 
 async function env() {
@@ -80,6 +81,9 @@ export async function main(args = process.argv.slice(2)) {
   const planos = []
   for (const folder of folders) planos.push(await lerPastaProduto(folder, { defaultStoreSlug: config.DEFAULT_STORE_SLUG }))
   validarLote(planos)
+  // PDFs de entregaveis saem otimizados (150 dpi, JPEG 60). A pasta do produto não muda.
+  if (opts.otimizar) await otimizarPdfsDosPlanos(planos)
+  else console.log('Otimização de PDF desligada (--sem-otimizar): vão os arquivos originais.')
   for (const plano of planos) printPlan(plano)
   const totals = `${planos.length} produto(s), ${planos.reduce((sum, plano) => sum + plano.modulos.length, 0)} módulo(s), ${planos.reduce((sum, plano) => sum + plano.modulos.reduce((count, item) => count + item.itens.length, 0), 0)} item(ns)`
   if (opts.simular) { console.log(`Simulação concluída: ${totals}.`); return }
