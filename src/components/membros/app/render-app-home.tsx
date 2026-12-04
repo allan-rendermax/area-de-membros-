@@ -1,12 +1,10 @@
 import { redirect } from 'next/navigation'
 import { listContextualRelations } from '@/lib/data/contextual-complements'
 import type { CustomerRow, Product, Store } from '@/lib/domain/types'
-import { buildAppNiches } from '@/lib/membros/app-library'
+import { appLibraryTheme, buildAppNiches, resolveAppLibrary } from '@/lib/membros/app-library'
 import { resolveContextualRequest } from '@/lib/membros/contextual-library'
-import { contextualPreviewRights } from '@/lib/membros/contextual-preview'
-import { resolveNichePreview } from '@/lib/membros/niche-preview'
 import { withPreview } from '@/lib/membros/paths'
-import { previewIncludesDrafts, type PreviewContext } from '@/lib/membros/preview-context'
+import type { PreviewContext } from '@/lib/membros/preview-context'
 import { supportHref } from '@/lib/support/whatsapp'
 import { AppHome } from './app-home'
 import { AppShell } from './app-shell'
@@ -25,21 +23,23 @@ export async function renderAppHome({ store, customer, products, granted, previe
   const requestedSlug = typeof query.comprar === 'string' ? query.comprar : null
   // Na prévia, um complemento pedido precisa da compra simulada do principal dele.
   const complement = products.find((product) => product.slug === requestedSlug && relations.some((row) => row.complementProductId === product.id))
-  const { options, value: niche, only } = resolveNichePreview(products, relations, preview, typeof query.nicho === 'string' ? query.nicho : undefined, complement?.id)
-  const owned = preview ? contextualPreviewRights(products, relations, preview, scenario, true, only) : granted
-  const input = { storeId: store.id, products, relations, granted: owned, includeDrafts: previewIncludesDrafts(preview), contextualMains: true }
+  const requestedNiche = typeof query.nicho === 'string' ? query.nicho : undefined
+  const { input, options, niche } = resolveAppLibrary({ storeId: store.id, products, relations, granted }, { preview, scenario, requestedNiche, focusId: complement?.id })
 
   const requested = requestedSlug ? resolveContextualRequest(input, requestedSlug, store.slug) : null
   if (requested?.kind === 'owned' || requested?.kind === 'offer') redirect(withPreview(requested.href, preview, scenario, niche))
-  const unavailable = requestedSlug !== null && !products.some((product) => product.slug === requestedSlug && owned.has(product.id))
+  const unavailable = requestedSlug !== null && !products.some((product) => product.slug === requestedSlug && input.granted.has(product.id))
 
   const supportUrl = supportHref(store, 'geral', customer?.email ?? null)
+  const niches = buildAppNiches(input, available)
+  const theme = appLibraryTheme(niches)
   return (
-    <AppShell store={store} active="home" preview={preview} complementScenario={scenario} nicheOptions={options} niche={niche} supportUrl={supportUrl}>
+    <AppShell store={store} active="home" preview={preview} complementScenario={scenario} nicheOptions={options} niche={niche} nicheTheme={theme} supportUrl={supportUrl}>
       <AppHome
         store={store}
         customerName={customer?.name ?? ''}
-        niches={buildAppNiches(input, available)}
+        niches={niches}
+        pageTheme={theme}
         preview={preview}
         complementScenario={scenario}
         niche={niche}

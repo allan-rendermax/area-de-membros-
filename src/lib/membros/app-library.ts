@@ -1,11 +1,35 @@
 import { projectContextualLibrary, projectProductComplements, visible, type ContextualInput } from '@/lib/access/contextual-complements'
 import { preferredCheckoutUrl } from '@/lib/access/product-complement'
 import type { Product } from '@/lib/domain/types'
+import { contextualPreviewRights } from './contextual-preview'
+import { resolveNichePreview } from './niche-preview'
 import { nicheKey, nicheName } from './niches'
+import { previewIncludesDrafts, type PreviewContext } from './preview-context'
+import { nicheTheme } from './theme'
 
 export type AppOffer = { main: Product; extras: Product[]; available: { product: Product; checkoutUrl: string }[] }
 /** name null: compras sem trilha. more: outros principais do mesmo nicho, à venda. */
 export type AppNiche = { key: string; name: string | null; offers: AppOffer[]; more: AppOffer['available'] }
+
+export function appLibraryTheme(niches: readonly AppNiche[]) {
+  const theme = nicheTheme(niches[0]?.key)
+  return theme && niches.every(({ key }) => nicheTheme(key) === theme) ? theme : undefined
+}
+
+export function resolveAppLibrary(
+  input: Pick<ContextualInput, 'storeId' | 'products' | 'relations' | 'granted'>,
+  { preview, scenario, requestedNiche, focusId }: { preview: PreviewContext; scenario?: string; requestedNiche?: string; focusId?: string },
+) {
+  const { products, relations } = input
+  const { options, value: niche, only } = resolveNichePreview(products, relations, preview, requestedNiche, focusId)
+  const library: ContextualInput = {
+    ...input,
+    granted: preview ? contextualPreviewRights(products, relations, preview, scenario, true, only) : input.granted,
+    includeDrafts: previewIncludesDrafts(preview),
+    contextualMains: true,
+  }
+  return { input: library, options, niche }
+}
 
 /** Só o que a pessoa comprou e os complementos dessas ofertas. Nunca inclui o restante do catálogo. */
 export function buildAppOffers(input: ContextualInput): AppOffer[] {

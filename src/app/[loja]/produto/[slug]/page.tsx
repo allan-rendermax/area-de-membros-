@@ -26,7 +26,7 @@ import { ComplementPurchasePrompt } from '@/components/membros/product-complemen
 import { AppProduct } from '@/components/membros/app/app-product'
 import { AppShell } from '@/components/membros/app/app-shell'
 import { buildAppOffers } from '@/lib/membros/app-library'
-import { getMemberTheme, usesGroupedLibrary } from '@/lib/membros/theme'
+import { getMemberTheme, nicheTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,7 +61,7 @@ export default async function ProdutoPage({ params, searchParams }: PageProps<'/
     const supportUrl = supportHref(store, 'geral', customer?.email ?? null)
     const offer = buildAppOffers(contextualInput).find((candidate) => candidate.main.id === product.id)
     return (
-      <AppShell store={store} active={null} preview={preview} complementScenario={complementScenario} niche={niche} simulationHref={product.isPublished ? undefined : `/${store.slug}`} supportUrl={supportUrl}>
+      <AppShell store={store} active={null} preview={preview} complementScenario={complementScenario} niche={niche} nicheTheme={nicheTheme(product.track)} simulationHref={product.isPublished ? undefined : `/${store.slug}`} supportUrl={supportUrl}>
         <AppProduct store={store} product={product} level={level} modules={modules} lockedModules={lockedModules} extras={offer?.extras ?? []} available={offer?.available ?? []} blocked={blocked} preview={preview} complementScenario={complementScenario} niche={niche} supportUrl={supportUrl} />
       </AppShell>
     )

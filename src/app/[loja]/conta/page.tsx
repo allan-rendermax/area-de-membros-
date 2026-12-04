@@ -1,6 +1,10 @@
 import { notFound } from 'next/navigation'
 import { AppAccount } from '@/components/membros/app/app-account'
 import { AppShell } from '@/components/membros/app/app-shell'
+import { loadStoreAccess } from '@/lib/data/access'
+import { listContextualRelations } from '@/lib/data/contextual-complements'
+import { listProducts } from '@/lib/data/products'
+import { appLibraryTheme, buildAppNiches, resolveAppLibrary } from '@/lib/membros/app-library'
 import { requireStorePreview } from '@/lib/membros/preview'
 import { previewContext } from '@/lib/membros/preview-context'
 import { requireStoreSession } from '@/lib/membros/session'
@@ -17,9 +21,19 @@ export default async function ContaPage({ params, searchParams }: PageProps<'/[l
 
   const supportUrl = supportHref(store, 'geral', customer?.email ?? null)
   const complementScenario = typeof query.complementos === 'string' ? query.complementos : undefined
-  const niche = typeof query.nicho === 'string' ? query.nicho : undefined
+  const requestedNiche = typeof query.nicho === 'string' ? query.nicho : undefined
+  const library = await Promise.all([
+    customer ? loadStoreAccess(store.id, customer) : listProducts(store.id).then((products) => ({ products, granted: new Set<string>() })),
+    listContextualRelations(store.id),
+  ]).then(([{ products, granted }, { relations, available }]) => {
+    const { input, niche } = resolveAppLibrary({ storeId: store.id, products, relations, granted }, { preview, scenario: complementScenario, requestedNiche })
+    return { niche, theme: appLibraryTheme(buildAppNiches(input, available)) }
+  }, () => {
+    console.error('app_account_theme_unavailable')
+    return null
+  })
   return (
-    <AppShell store={store} active="account" preview={preview} complementScenario={complementScenario} niche={niche} supportUrl={supportUrl}>
+    <AppShell store={store} active="account" preview={preview} complementScenario={complementScenario} niche={library?.niche ?? requestedNiche} nicheTheme={library?.theme} supportUrl={supportUrl}>
       <AppAccount store={store} email={customer?.email ?? ''} preview={preview} supportUrl={supportUrl} />
     </AppShell>
   )

@@ -4,6 +4,7 @@ import type { Store } from '@/lib/domain/types'
 import type { AppNiche } from '@/lib/membros/app-library'
 import { withPreview } from '@/lib/membros/paths'
 import type { PreviewContext } from '@/lib/membros/preview-context'
+import { getMemberTheme, nicheTheme, type NicheThemeName } from '@/lib/membros/theme'
 import { ArrowRightIcon } from '../icons'
 import { AppAvailable, AppExtras, AppMainCover, AppSection, AppSupportLink } from './app-sections'
 
@@ -11,6 +12,7 @@ export function AppHome({
   store,
   customerName,
   niches,
+  pageTheme,
   preview,
   complementScenario,
   niche,
@@ -20,6 +22,7 @@ export function AppHome({
   store: Pick<Store, 'slug'>
   customerName: string
   niches: AppNiche[]
+  pageTheme?: NicheThemeName
   preview: PreviewContext
   complementScenario?: string
   niche?: string
@@ -29,6 +32,7 @@ export function AppHome({
   const firstName = customerName.trim().split(/\s+/)[0]
   const links = { storeSlug: store.slug, preview, complementScenario, niche }
   const offers = niches.flatMap((block) => block.offers)
+  const scopedThemes = getMemberTheme(store.slug) === 'app' && !pageTheme
   return (
     <>
       <div className="px-4 pt-6">
@@ -84,7 +88,7 @@ export function AppHome({
         if (!name) return <Fragment key={key}>{blocks}</Fragment>
         const titleId = `nicho-${nicheIndex + 1}-titulo`
         return (
-          <section key={key} aria-labelledby={titleId} className={nicheIndex > 0 ? 'mt-10 border-t border-borda' : undefined}>
+          <section key={key} aria-labelledby={titleId} data-niche-theme={scopedThemes ? nicheTheme(key) : undefined} className={nicheIndex > 0 ? 'mt-10 border-t border-borda' : undefined}>
             <h2 id={titleId} className="app-title px-4 pt-8 text-2xl leading-tight font-bold break-words">{name}</h2>
             {blocks}
             {more.length > 0 && (

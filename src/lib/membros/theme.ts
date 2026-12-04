@@ -1,6 +1,8 @@
 import type { Product, Store } from '@/lib/domain/types'
+import { nicheKey } from './niches'
 
 export type MemberThemeName = 'arquitetura' | 'app' | undefined
+export type NicheThemeName = 'natal'
 export const ARCHITECTURE_HERO = '/themes/arquitetura/hero.webp'
 export const APP_LOGO = '/themes/materiais/logo.webp'
 export const APP_SYMBOL = '/themes/materiais/simbolo.webp'
@@ -8,6 +10,12 @@ export const APP_SYMBOL = '/themes/materiais/simbolo.webp'
 export function getMemberTheme(slug: string): MemberThemeName {
   if (slug === 'arquitetura') return 'arquitetura'
   return slug === 'materiais' ? 'app' : undefined
+}
+
+const nicheThemes = new Map<string, NicheThemeName>([['infantil', 'natal']])
+
+export function nicheTheme(track: string | null | undefined): NicheThemeName | undefined {
+  return track == null ? undefined : nicheThemes.get(nicheKey(track))
 }
 
 // O layout app nunca usa o catálogo antigo, que mostraria produtos de outras ofertas.

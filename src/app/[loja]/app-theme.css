@@ -19,17 +19,19 @@
   --app-topo: #021537;
   --app-compra: #ff7703;
   --app-compra-hover: #ff9238;
+  --app-compra-texto: var(--app-topo);
+  --app-compra-preview: 0.7;
 }
 [data-member-theme="app"] .bg-destaque { color: var(--app-sobre-azul); }
 [data-member-theme="app"] .bg-whatsapp { background-color: #128c4a; color: var(--app-sobre-azul); }
-[data-member-theme="app"] ::selection { background: #bcd9ff; color: var(--member-texto); }
-[data-member-theme="app"] .app-title { letter-spacing: -0.02em; }
+[data-member-theme="app"] ::selection { background: var(--app-selecao, #bcd9ff); color: var(--member-texto); }
+[data-member-theme="app"] .app-title { letter-spacing: var(--app-title-spacing, -0.02em); }
 [data-member-theme="app"] .app-title:not(.truncate) { text-wrap: balance; }
 [data-member-theme="app"] p:not(.truncate) { text-wrap: pretty; }
-[data-member-theme="app"] .app-topo { border-bottom: 3px solid var(--app-compra); background: var(--app-topo); color: var(--app-sobre-azul); }
+[data-member-theme="app"] .app-topo { border-bottom: 3px solid var(--app-topo-borda, var(--app-compra)); background: var(--app-topo); color: var(--app-sobre-azul); }
 /* O formulário e os modais servem a todas as lojas. Aqui, só seguem os cantos e os estados desta. */
-[data-member-theme="app"] .rounded-md { border-radius: 0.75rem; }
-[data-member-theme="app"] :is(input, select) { border-color: #72839f; }
+[data-member-theme="app"] .rounded-md { border-radius: var(--app-raio, 0.75rem); }
+[data-member-theme="app"] :is(input, select) { border-color: var(--app-borda-controle, #72839f); }
 [data-member-theme="app"] input[aria-invalid="true"] { border-color: #b3261e; }
 [data-member-theme="app"] :is(a, button):active { translate: 0 1px; }
 [data-member-theme="app"] button:disabled { cursor: progress; opacity: 0.9; }
@@ -43,3 +45,73 @@
 [data-member-theme="app"]:has([data-app-loading]) > footer { display: none; }
 /* O espaço lateral impede que o botão do WhatsApp cubra o texto. */
 [data-member-theme="app"] > footer { width: 100%; max-width: 36rem; margin-inline: auto; padding-inline: 5.5rem; padding-bottom: calc(7rem + env(safe-area-inset-bottom)); color: var(--member-texto-suave); font-size: 0.75rem; }
+
+/* O AppShell marca o div. Uma seção marcada só muda as cores dentro dela. */
+[data-member-theme="app"]:has(div[data-niche-theme="natal"]),
+[data-member-theme="app"][data-niche-theme="natal"],
+[data-member-theme="app"] section[data-niche-theme="natal"] {
+  --member-fundo: #fdf6ec;
+  --member-superficie: #ffffff;
+  --member-superficie-2: #fbe9e4;
+  --member-borda: #efd2c6;
+  --member-texto: #2b1414;
+  --member-texto-suave: #6b4a44;
+  --member-destaque: #c8102e;
+  --member-destaque-hover: #a10d25;
+  --member-focus: #c8102e;
+  --app-topo: #7a0f14;
+  --app-topo-borda: #f2b33d;
+  --app-compra: #1b7a3a;
+  --app-compra-hover: #15652f;
+  --app-compra-texto: #ffffff;
+  --app-compra-preview: 1;
+  --app-selecao: #ffd7d0;
+  --app-borda-controle: #95726a;
+  --app-raio: 1rem;
+  --app-title-spacing: 0.005em;
+  color: var(--member-texto);
+  caret-color: var(--member-destaque);
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--member-destaque) 12%, transparent);
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .app-topo {
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.15) 1px, transparent 1.5px),
+    radial-gradient(circle, rgb(255 255 255 / 0.10) 1px, transparent 1.5px);
+  background-size: 29px 27px, 41px 37px;
+  background-position: 3px 5px, 18px 12px;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .app-topo a.rounded-full {
+  border-color: var(--app-sobre-azul);
+}
+
+[data-member-theme="app"] section[data-niche-theme="natal"] {
+  margin: 1.5rem 1rem 0;
+  padding-bottom: 1rem;
+  border: 1px solid var(--member-borda);
+  border-radius: var(--app-raio);
+  background-color: var(--member-superficie-2);
+}
+
+[data-member-theme="app"] [data-niche-theme="natal"] :is(.rounded-xl, .rounded-2xl),
+[data-member-theme="app"][data-niche-theme="natal"] :is([role="dialog"], [data-upgrade-checkout]) {
+  border-radius: var(--app-raio);
+}
+
+[data-member-theme="app"] [data-niche-theme="natal"] button.border-borda:not(:hover) {
+  border-color: var(--app-borda-controle);
+}
+
+[data-member-theme="app"][data-niche-theme="natal"]:has(> [role="dialog"]) {
+  background-color: color-mix(in srgb, var(--member-texto) 72%, transparent);
+}
+
+[data-member-theme="app"][data-niche-theme="natal"] [data-upgrade-checkout] {
+  background-color: var(--app-compra);
+  color: var(--app-compra-texto);
+}
+
+[data-member-theme="app"][data-niche-theme="natal"] [data-upgrade-checkout]:hover {
+  background-color: var(--app-compra-hover);
+}

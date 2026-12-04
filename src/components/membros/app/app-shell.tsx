@@ -3,8 +3,9 @@ import type { Store } from '@/lib/domain/types'
 import type { NicheOption } from '@/lib/membros/niche-preview'
 import { withPreview } from '@/lib/membros/paths'
 import type { PreviewContext } from '@/lib/membros/preview-context'
-import { APP_LOGO, APP_SYMBOL } from '@/lib/membros/theme'
+import { APP_LOGO, APP_SYMBOL, getMemberTheme, type NicheThemeName } from '@/lib/membros/theme'
 import { InstallPromptCapture } from '../install-app-button'
+import { MemberNicheTheme } from '../member-theme'
 import { PreviewControls } from '../preview-controls'
 import { WhatsAppFloating } from '../whatsapp-button'
 
@@ -49,6 +50,7 @@ export function AppShell({
   complementScenario,
   nicheOptions,
   niche,
+  nicheTheme,
   simulationHref,
   supportUrl,
 }: {
@@ -59,9 +61,11 @@ export function AppShell({
   complementScenario?: string
   nicheOptions?: NicheOption[]
   niche?: string
+  nicheTheme?: NicheThemeName
   simulationHref?: string
   supportUrl: string | null
 }) {
+  const theme = getMemberTheme(store.slug) === 'app' ? nicheTheme : undefined
   const homeHref = withPreview(`/${store.slug}`, preview, complementScenario, niche)
   const accountHref = withPreview(`/${store.slug}/conta`, preview, complementScenario, niche)
   const tabs = [
@@ -70,7 +74,7 @@ export function AppShell({
   ] as const
 
   return (
-    <div className="flex w-full flex-1 flex-col">
+    <div className="flex w-full flex-1 flex-col" data-niche-theme={theme}>
       <InstallPromptCapture />
       {preview && (
         <div className="mx-auto flex w-full max-w-xl flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-superficie px-4 py-2 text-xs">
@@ -91,7 +95,9 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-xl flex-1 pb-6">{children}</main>
+      <main className="mx-auto w-full max-w-xl flex-1 pb-6">
+        <MemberNicheTheme value={theme}>{children}</MemberNicheTheme>
+      </main>
 
       <WhatsAppFloating href={supportUrl} className="right-[max(1rem,calc(50vw-17rem))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" />
 

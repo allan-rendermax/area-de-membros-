@@ -11,10 +11,12 @@ const products: Product[] = [
   product('mecanico', { ...contextual, track: 'aviacao', title: 'Mapas de mecânico', checkoutUrl: 'https://payt.site/mecanico' }),
   product('mec-bump', { ...contextual, track: 'Aviação', title: 'Bump do mecânico', role: 'orderbump', checkoutUrl: 'https://payt.site/mec-bump' }),
   product('outro', { track: 'Estoicismo', title: 'Oferta secreta de outro nicho', catalogVisibility: 'catalog', checkoutUrl: 'https://payt.site/outro' }),
+  product('mundo', { ...contextual, track: 'Infantil', title: 'O Mundo em Detalhes', sortOrder: 20 }),
+  product('bichos', { ...contextual, track: ' infantil ', title: 'Bichos em Detalhes', sortOrder: 21 }),
 ]
 const state = vi.hoisted(() => ({
   slug: 'materiais', mode: 'legacy' as 'legacy' | 'grouped', available: true, granted: ['kit'], kind: 'arquivo' as 'arquivo' | 'link' | 'video', itemProduct: 'kit',
-  session: vi.fn(), preview: vi.fn(), visits: vi.fn(), destination: vi.fn(), record: vi.fn(),
+  session: vi.fn(), preview: vi.fn(), storeAccess: vi.fn(), visits: vi.fn(), destination: vi.fn(), record: vi.fn(),
 }))
 const id = '00000000-0000-4000-8000-000000000101'
 const fileUrl = 'https://supabase.example/storage/v1/object/authenticated/arquivos-restritos/kit/segredo.pdf'
@@ -35,7 +37,7 @@ vi.mock('@/lib/membros/session', () => ({ getStore: async () => store(), require
 vi.mock('@/lib/membros/preview', () => ({ requireStorePreview: state.preview }))
 vi.mock('@/lib/data/access', () => ({
   loadGrantedProductLevels: async () => new Map(state.granted.map((value) => [value, 'complete'])),
-  loadStoreAccess: async () => ({ products, granted: new Set(state.granted), levels: new Map(state.granted.map((value) => [value, 'complete'])) }),
+  loadStoreAccess: state.storeAccess,
 }))
 vi.mock('@/lib/data/products', () => ({
   listProducts: async () => products,
@@ -63,6 +65,7 @@ beforeEach(() => {
   Object.assign(state, { slug: 'materiais', mode: 'legacy', available: true, granted: ['kit'], kind: 'arquivo', itemProduct: 'kit' })
   state.session.mockReset().mockImplementation(async () => ({ store: store(), customer }))
   state.preview.mockReset().mockImplementation(async () => ({ store: store(), customer: null }))
+  state.storeAccess.mockReset().mockImplementation(async () => ({ products, granted: new Set(state.granted), levels: new Map(state.granted.map((value) => [value, 'complete'])) }))
   state.visits.mockReset().mockResolvedValue([])
   state.destination.mockReset().mockResolvedValue('https://signed.example/arquivo.pdf')
   state.record.mockReset().mockResolvedValue(undefined)
@@ -277,6 +280,73 @@ describe('rotas da loja materiais', () => {
     expect((await page(AccountPage(args({})))).text).toContain('aluno@example.test')
     state.slug = 'arquitetura'
     await expect(AccountPage(args({}))).rejects.toThrow('notFound')
+  })
+
+  const christmas = '[data-niche-theme="natal"]'
+
+  it('tematiza a página inteira no Início quando todas as compras visíveis são do Infantil', async () => {
+    state.granted = ['mundo', 'bichos']
+    const { doc } = await page(HomePage(args({})))
+    expect(doc.querySelectorAll(christmas)).toHaveLength(1)
+    expect(doc.querySelector(`${christmas} header`)).not.toBeNull()
+    expect(doc.querySelector(`${christmas} nav`)).not.toBeNull()
+    expect(doc.querySelector(`${christmas} section[aria-labelledby^="nicho-"]`)?.textContent).toContain('O Mundo em Detalhes')
+  })
+
+  it('tematiza apenas a seção Infantil no Início de quem também tem outro nicho', async () => {
+    state.granted = ['kit', 'mundo']
+    const { doc } = await page(HomePage(args({})))
+    expect(doc.querySelectorAll(christmas)).toHaveLength(1)
+    expect(doc.querySelector(`section${christmas} h2`)?.textContent).toBe('Infantil')
+    expect(doc.querySelector(`section${christmas}`)?.textContent).not.toContain('Kit comprado')
+  })
+
+  it.each([
+    { granted: ['mundo'], themed: true },
+    { granted: ['kit', 'mundo'], themed: false },
+    { granted: ['kit'], themed: false },
+    { granted: [], themed: false },
+  ])('usa as compras $granted para tematizar a Conta', async ({ granted, themed }) => {
+    state.granted = granted
+    const { doc } = await page(AccountPage(args({}, { nicho: 'n:infantil' })))
+    expect(Boolean(doc.querySelector(`${christmas} header`))).toBe(themed)
+  })
+
+  it('mantém o e-mail e a saída da Conta disponíveis quando a leitura das compras falha', async () => {
+    state.storeAccess.mockRejectedValueOnce(new Error('Falha ao carregar as compras'))
+    const { doc, text } = await page(AccountPage(args({})))
+    expect(text).toContain(customer.email)
+    expect(doc.querySelector('form[action="/sair?loja=materiais"] button')?.textContent).toBe('Sair')
+    expect(doc.querySelector(christmas)).toBeNull()
+  })
+
+  it('respeita o nicho escolhido na prévia do Início e da Conta', async () => {
+    for (const route of [HomePage, AccountPage]) {
+      const infantil = await page(route(args({}, { ...simulation, nicho: 'n:infantil' })))
+      expect(infantil.doc.querySelector(`${christmas} header`)).not.toBeNull()
+      expect(infantil.doc.querySelector('nav a')?.getAttribute('href')).toContain('nicho=n%3Ainfantil')
+      const aviation = await page(route(args({}, { ...simulation, nicho: 'n:aviacao' })))
+      expect(aviation.doc.querySelector(christmas)).toBeNull()
+    }
+  })
+
+  it('tematiza o produto Infantil mesmo quando o acervo tem outros nichos', async () => {
+    state.granted = ['kit', 'mundo']
+    const { doc } = await page(ProductPage(args({ slug: 'mundo' })))
+    expect(doc.querySelector(`${christmas} h1`)?.textContent).toBe('O Mundo em Detalhes')
+    const other = await page(ProductPage(args({ slug: 'kit' }, { nicho: 'n:infantil' })))
+    expect(other.doc.querySelector(christmas)).toBeNull()
+  })
+
+  it('mantém o login e a Arquitetura sem tema de nicho mesmo com produtos infantis', async () => {
+    state.granted = ['mundo']
+    const { doc } = await page(LoginPage(args({}, { nicho: 'n:infantil' })))
+    expect(doc.querySelector(christmas)).toBeNull()
+    Object.assign(state, { slug: 'arquitetura', mode: 'grouped' })
+    for (const route of [HomePage, ProductPage]) {
+      const { doc } = await page(route(args({ slug: 'mundo' }, { nicho: 'n:infantil' })))
+      expect(doc.querySelector(christmas)).toBeNull()
+    }
   })
 
   it('usa o login novo só na loja materiais', async () => {

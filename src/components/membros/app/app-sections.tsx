@@ -46,7 +46,7 @@ export function AppExtras({ products, storeSlug, preview, complementScenario, ni
 }
 
 export function AppAvailable({ available, preview }: { available: AppOffer['available']; preview: PreviewContext }) {
-  const action = 'inline-flex min-h-11 shrink-0 items-center rounded-xl bg-(--app-compra) px-3 text-sm font-semibold text-(--app-topo) hover:bg-(--app-compra-hover)'
+  const action = 'inline-flex min-h-11 shrink-0 items-center rounded-xl bg-(--app-compra) px-3 text-sm font-semibold text-(--app-compra-texto) hover:bg-(--app-compra-hover)'
   return (
     <ul className="space-y-3">
       {available.map(({ product, checkoutUrl }) => (
@@ -57,7 +57,7 @@ export function AppAvailable({ available, preview }: { available: AppOffer['avai
             {product.title}
           </span>
           {preview ? (
-            <span className={`${action} opacity-70`}>Desbloquear</span>
+            <span className={`${action} opacity-(--app-compra-preview)`}>Desbloquear</span>
           ) : (
             <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" aria-label={`Desbloquear ${product.title} (abre em nova aba)`} className={action}>
               Desbloquear
