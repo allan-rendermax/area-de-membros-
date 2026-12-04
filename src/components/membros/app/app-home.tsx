@@ -4,7 +4,7 @@ import type { Store } from '@/lib/domain/types'
 import type { AppNiche } from '@/lib/membros/app-library'
 import { withPreview } from '@/lib/membros/paths'
 import type { PreviewContext } from '@/lib/membros/preview-context'
-import { getMemberTheme, nicheTheme, type NicheThemeName } from '@/lib/membros/theme'
+import { NICHE_BRANDS, getMemberTheme, nicheTheme, type NicheThemeName } from '@/lib/membros/theme'
 import { ArrowRightIcon } from '../icons'
 import { AppAvailable, AppExtras, AppMainCover, AppSection, AppSupportLink } from './app-sections'
 
@@ -87,9 +87,17 @@ export function AppHome({
         })
         if (!name) return <Fragment key={key}>{blocks}</Fragment>
         const titleId = `nicho-${nicheIndex + 1}-titulo`
+        const sectionTheme = scopedThemes ? nicheTheme(key) : undefined
+        const brand = sectionTheme ? NICHE_BRANDS[sectionTheme] : undefined
         return (
-          <section key={key} aria-labelledby={titleId} data-niche-theme={scopedThemes ? nicheTheme(key) : undefined} className={nicheIndex > 0 ? 'mt-10 border-t border-borda' : undefined}>
-            <h2 id={titleId} className="app-title px-4 pt-8 text-2xl leading-tight font-bold break-words">{name}</h2>
+          <section key={key} aria-labelledby={titleId} data-niche-theme={sectionTheme} className={nicheIndex > 0 ? 'mt-10 border-t border-borda' : undefined}>
+            <h2 id={titleId} className="app-title flex items-center gap-3 px-4 pt-8 text-2xl leading-tight font-bold break-words">
+              {brand && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={brand.symbol} alt={brand.name} width={44} height={44} className="h-11 w-11 shrink-0 rounded-full object-cover" />
+              )}
+              <span className="min-w-0">{name}</span>
+            </h2>
             {blocks}
             {more.length > 0 && (
               <AppSection id={`mais-${nicheIndex + 1}`} title={`Mais de ${name}`} heading="h3"><AppAvailable available={more} preview={preview} /></AppSection>

@@ -3,7 +3,7 @@ import type { Store } from '@/lib/domain/types'
 import type { NicheOption } from '@/lib/membros/niche-preview'
 import { withPreview } from '@/lib/membros/paths'
 import type { PreviewContext } from '@/lib/membros/preview-context'
-import { APP_LOGO, APP_SYMBOL, getMemberTheme, type NicheThemeName } from '@/lib/membros/theme'
+import { APP_LOGO, APP_SYMBOL, NICHE_BRANDS, getMemberTheme, type NicheThemeName } from '@/lib/membros/theme'
 import { InstallPromptCapture } from '../install-app-button'
 import { MemberNicheTheme } from '../member-theme'
 import { PreviewControls } from '../preview-controls'
@@ -29,12 +29,12 @@ function AccountIcon() {
   )
 }
 
-export function AppMark({ store, large = false }: { store: Pick<Store, 'logoUrl'>; large?: boolean }) {
+export function AppMark({ store, large = false, src }: { store: Pick<Store, 'logoUrl'>; large?: boolean; src?: string }) {
   const size = large ? 128 : 40
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={store.logoUrl ?? (large ? APP_LOGO : APP_SYMBOL)}
+      src={src ?? store.logoUrl ?? (large ? APP_LOGO : APP_SYMBOL)}
       alt=""
       width={size}
       height={size}
@@ -68,6 +68,7 @@ export function AppShell({
 }) {
   const theme = getMemberTheme(store.slug) === 'app' ? nicheTheme : undefined
   const natal = theme === 'natal'
+  const brand = theme ? NICHE_BRANDS[theme] : undefined
   const homeHref = withPreview(`/${store.slug}`, preview, complementScenario, niche)
   const accountHref = withPreview(`/${store.slug}/conta`, preview, complementScenario, niche)
   const tabs = [
@@ -89,8 +90,8 @@ export function AppShell({
         {natal && <NatalSnow />}
         <div className={`mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-2.5${natal ? ' app-topo' : ''}`}>
           <Link href={homeHref} className="flex min-h-11 min-w-0 items-center gap-2.5">
-            <AppMark store={store} />
-            <span className="app-title truncate text-lg font-semibold">{store.name}</span>
+            <AppMark store={store} src={brand?.symbol} />
+            <span className="app-title truncate text-lg font-semibold">{brand?.name ?? store.name}</span>
           </Link>
           <Link href={accountHref} aria-label="Abrir conta" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/40 hover:bg-white/15">
             <AccountIcon />

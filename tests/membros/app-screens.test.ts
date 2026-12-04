@@ -275,6 +275,14 @@ describe('estrutura, login e conta', () => {
     expect(doc.querySelector('[data-natal-garland], [data-natal-village], [data-natal-snow]')).toBeNull()
   })
 
+  it('troca a marca do topo pela Saber Literário só quando a página toda é infantil', () => {
+    const topo = (doc: Document) => [doc.querySelector('header img')?.getAttribute('src'), doc.querySelector('header .app-title')?.textContent]
+    expect(topo(render(AppShell, { ...shell, nicheTheme: 'natal' }).doc)).toEqual(['/themes/infantil/saber-literario-natal.webp', 'Saber Literário'])
+    expect(topo(render(AppShell, shell).doc)).toEqual(['/themes/materiais/simbolo.webp', store.name])
+    const arquitetura = { ...shell, store: { ...store, slug: 'arquitetura' }, nicheTheme: 'natal' as const }
+    expect(topo(render(AppShell, arquitetura).doc)[1]).toBe(store.name)
+  })
+
   it('marca a página atual no menu e deixa o WhatsApp acima dele', () => {
     const { doc } = render(AppShell, shell)
     const nav = doc.querySelector('nav[aria-label="Navegação principal"]')!

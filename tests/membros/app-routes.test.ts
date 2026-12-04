@@ -298,6 +298,9 @@ describe('rotas da loja materiais', () => {
     const { doc } = await page(HomePage(args({})))
     expect(doc.querySelectorAll(christmas)).toHaveLength(1)
     expect(doc.querySelector(`section${christmas} h2`)?.textContent).toBe('Infantil')
+    expect(doc.querySelector(`section${christmas} h2 img`)?.getAttribute('src')).toBe('/themes/infantil/saber-literario-natal.webp')
+    expect(doc.querySelectorAll('img[src="/themes/infantil/saber-literario-natal.webp"]')).toHaveLength(1)
+    expect(doc.querySelector('header .app-title')?.textContent).not.toBe('Saber Literário')
     expect(doc.querySelector(`section${christmas}`)?.textContent).not.toContain('Kit comprado')
   })
 

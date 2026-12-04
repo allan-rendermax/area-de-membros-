@@ -14,6 +14,12 @@ export function getMemberTheme(slug: string): MemberThemeName {
 
 const nicheThemes = new Map<string, NicheThemeName>([['infantil', 'natal']])
 
+// Marca que aparece no lugar da Nexus enquanto o tema do nicho estiver ligado.
+// A logo de Natal da Saber Literário só vale na trilha Infantil e sai junto com o tema.
+export const NICHE_BRANDS: Record<NicheThemeName, { name: string; symbol: string }> = {
+  natal: { name: 'Saber Literário', symbol: '/themes/infantil/saber-literario-natal.webp' },
+}
+
 export function nicheTheme(track: string | null | undefined): NicheThemeName | undefined {
   return track == null ? undefined : nicheThemes.get(nicheKey(track))
 }
