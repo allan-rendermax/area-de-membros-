@@ -307,3 +307,32 @@
 @keyframes natal-nudge {
   50% { translate: 0 2px; }
 }
+
+/* Vitrine dos extras e dos materiais para desbloquear: a capa vira um objeto. */
+[data-member-theme="app"] .app-vitrine {
+  background:
+    radial-gradient(120% 85% at 50% 18%, var(--member-superficie) 0%, transparent 70%),
+    linear-gradient(180deg, var(--member-superficie-2) 0%, color-mix(in srgb, var(--member-superficie-2) 70%, var(--member-borda)) 100%);
+}
+[data-member-theme="app"] .app-capa-objeto {
+  box-shadow: 0 2px 3px rgb(20 10 30 / 0.18), 0 14px 22px -12px rgb(20 10 30 / 0.55);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-member-theme="app"] .app-capa-objeto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16) 0, rgb(255 255 255 / 0.32) 2.5%, rgb(255 255 255 / 0) 9%, rgb(0 0 0 / 0.06) 10%, rgb(0 0 0 / 0) 14%),
+    linear-gradient(160deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0) 38%);
+}
+[data-member-theme="app"] .app-vitrine-card:is(:hover, :focus-visible) .app-capa-objeto {
+  transform: translateY(-4px) rotate(-1.2deg);
+  box-shadow: 0 3px 4px rgb(20 10 30 / 0.16), 0 22px 28px -14px rgb(20 10 30 / 0.6);
+}
+[data-member-theme="app"] .app-vitrine-card:active .app-capa-objeto { transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) {
+  [data-member-theme="app"] .app-capa-objeto { transition: none; }
+  [data-member-theme="app"] .app-vitrine-card:is(:hover, :focus-visible) .app-capa-objeto { transform: none; }
+}

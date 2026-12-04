@@ -311,10 +311,13 @@ describe('estrutura, login e conta', () => {
 
   it('reserva o laranja para comprar e o azul para abrir e baixar', () => {
     const { doc } = render(AppHome, { store, customerName: '', niches: [untitled(offer)], preview: false as const, supportUrl: null, unavailable: false })
-    expect(doc.querySelector('a[href="https://payt.site/e6b"]')?.className).toContain('bg-(--app-compra)')
-    const open = [...doc.querySelectorAll('a[href="/materiais/produto/kit"] span')].find((node) => node.textContent?.trim() === 'Abrir')
-    expect(open?.className).toContain('bg-destaque')
-    expect(open?.className).not.toContain('--app-compra')
+    const buy = [...doc.querySelectorAll('a[href="https://payt.site/e6b"] span')].find((node) => node.textContent?.trim() === 'Desbloquear')
+    expect(buy?.className).toContain('bg-(--app-compra)')
+    for (const href of ['/materiais/produto/kit', '/materiais/produto/metar']) {
+      const open = [...doc.querySelectorAll(`a[href="${href}"] span`)].find((node) => node.textContent?.trim() === 'Abrir')
+      expect(open?.className).toContain('bg-destaque')
+      expect(open?.className).not.toContain('--app-compra')
+    }
   })
 
   it('não usa rótulo acima do título, seta digitada nem desfoque', () => {
