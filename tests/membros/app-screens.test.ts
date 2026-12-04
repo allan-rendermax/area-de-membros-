@@ -532,4 +532,24 @@ describe('capa', () => {
     expect(container.querySelector('img')).toBeNull()
     expect(container.textContent).toBe('Mapa da Aprovação')
   })
+
+  it.each([
+    ['ajusta o quadro à capa quadrada', true, 1024, 1024, '1024 / 1024'],
+    ['mantém o quadro vertical para capa vertical', true, 800, 1200, '800 / 1200'],
+    ['não mexe no quadro sem o pedido', false, 1024, 1024, ''],
+  ])('%s ao carregar a imagem', (_case, autoRatio, width, height, expected) => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    cleanup = () => { act(() => root.unmount()); container.remove() }
+    act(() => root.render(createElement(AppCover, { title: 'Corpo Humano', imageUrl: 'https://img.example/capa.webp', sizes: '50vw', autoRatio, className: 'aspect-[2/3]' })))
+    const image = container.querySelector('img')!
+    Object.defineProperty(image, 'naturalWidth', { value: width })
+    Object.defineProperty(image, 'naturalHeight', { value: height })
+    act(() => { image.dispatchEvent(new Event('load')) })
+    const frame = container.firstElementChild as HTMLElement
+    expect(frame.style.aspectRatio).toBe(expected)
+    expect(frame.className).toContain('aspect-[2/3]')
+  })
 })

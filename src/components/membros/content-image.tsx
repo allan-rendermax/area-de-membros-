@@ -7,13 +7,16 @@ export function ContentImage({
   eager = false,
   className,
   onError,
+  onLoad,
 }: {
   src: string
   sizes: string
   eager?: boolean
   className?: string
   onError?: () => void
+  onLoad?: (image: HTMLImageElement) => void
 }) {
+  const handleLoad = onLoad ? (event: React.SyntheticEvent<HTMLImageElement>) => onLoad(event.currentTarget) : undefined
   const loading = eager ? 'eager' : 'lazy'
   const fetchPriority = eager ? 'high' : undefined
 
@@ -21,6 +24,7 @@ export function ContentImage({
     return (
       <Image
         onError={onError}
+        onLoad={handleLoad}
         src={src}
         alt=""
         fill
@@ -37,6 +41,7 @@ export function ContentImage({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       onError={onError}
+      onLoad={handleLoad}
       src={src}
       alt=""
       loading={loading}

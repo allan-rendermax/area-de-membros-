@@ -36,7 +36,7 @@ export function AppExtras({ products, storeSlug, preview, complementScenario, ni
             href={withPreview(`/${storeSlug}/produto/${product.slug}`, preview, complementScenario, niche)}
             className="flex h-full flex-col overflow-hidden rounded-2xl border border-borda bg-superficie transition-colors hover:border-destaque"
           >
-            <AppCover title={product.title} imageUrl={product.coverUrl} sizes="(min-width: 576px) 266px, 50vw" className="aspect-[2/3]" />
+            <AppCover title={product.title} imageUrl={product.coverUrl} autoRatio sizes="(min-width: 576px) 266px, 50vw" className="aspect-[2/3]" />
             <span className="p-3 text-sm leading-snug font-medium text-balance break-words">{product.title}</span>
           </Link>
         </li>
