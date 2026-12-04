@@ -8,6 +8,7 @@ import { InstallPromptCapture } from '../install-app-button'
 import { MemberNicheTheme } from '../member-theme'
 import { PreviewControls } from '../preview-controls'
 import { WhatsAppFloating } from '../whatsapp-button'
+import { NatalGarland, NatalSnow, NatalVillage } from './natal-frame'
 
 const icon = 'h-5 w-5 shrink-0'
 
@@ -66,6 +67,7 @@ export function AppShell({
   supportUrl: string | null
 }) {
   const theme = getMemberTheme(store.slug) === 'app' ? nicheTheme : undefined
+  const natal = theme === 'natal'
   const homeHref = withPreview(`/${store.slug}`, preview, complementScenario, niche)
   const accountHref = withPreview(`/${store.slug}/conta`, preview, complementScenario, niche)
   const tabs = [
@@ -83,8 +85,9 @@ export function AppShell({
         </div>
       )}
 
-      <header className="app-topo sticky top-0 z-30">
-        <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-2.5">
+      <header className={natal ? 'natal-header relative z-30' : 'app-topo sticky top-0 z-30'}>
+        {natal && <NatalSnow />}
+        <div className={`mx-auto flex w-full max-w-xl items-center justify-between gap-3 px-4 py-2.5${natal ? ' app-topo' : ''}`}>
           <Link href={homeHref} className="flex min-h-11 min-w-0 items-center gap-2.5">
             <AppMark store={store} />
             <span className="app-title truncate text-lg font-semibold">{store.name}</span>
@@ -93,11 +96,14 @@ export function AppShell({
             <AccountIcon />
           </Link>
         </div>
+        {natal && <NatalGarland />}
       </header>
 
       <main className="mx-auto w-full max-w-xl flex-1 pb-6">
         <MemberNicheTheme value={theme}>{children}</MemberNicheTheme>
       </main>
+
+      {natal && <NatalVillage />}
 
       <WhatsAppFloating href={supportUrl} className="right-[max(1rem,calc(50vw-17rem))] bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" />
 

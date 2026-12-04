@@ -74,14 +74,6 @@
   -webkit-tap-highlight-color: color-mix(in srgb, var(--member-destaque) 12%, transparent);
 }
 
-[data-member-theme="app"] div[data-niche-theme="natal"] .app-topo {
-  background-image:
-    radial-gradient(circle, rgb(255 255 255 / 0.15) 1px, transparent 1.5px),
-    radial-gradient(circle, rgb(255 255 255 / 0.10) 1px, transparent 1.5px);
-  background-size: 29px 27px, 41px 37px;
-  background-position: 3px 5px, 18px 12px;
-}
-
 [data-member-theme="app"] div[data-niche-theme="natal"] .app-topo a.rounded-full {
   border-color: var(--app-sobre-azul);
 }
@@ -114,4 +106,204 @@
 
 [data-member-theme="app"][data-niche-theme="natal"] [data-upgrade-checkout]:hover {
   background-color: var(--app-compra-hover);
+}
+
+[data-member-theme="app"]:has(div[data-niche-theme="natal"]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h160v160H0z' filter='url(%23grain)' opacity='.04'/%3E%3C/svg%3E");
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] {
+  --natal-garland-height: 56px;
+  --natal-village-height: 120px;
+}
+
+@media (min-width: 576px) {
+  [data-member-theme="app"] div[data-niche-theme="natal"] {
+    --natal-garland-height: 64px;
+    --natal-village-height: 140px;
+  }
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .app-title {
+  font-family: var(--font-natal, Georgia), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .natal-header {
+  background-color: var(--app-topo);
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .natal-header .app-topo {
+  position: relative;
+  z-index: 1;
+  border-bottom: 0;
+  background: transparent;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-natal-snow] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-natal-garland] {
+  position: relative;
+  height: var(--natal-garland-height);
+  pointer-events: none;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] :is(.natal-clouds, .natal-wire) {
+  position: absolute;
+  inset: 0;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .natal-cloud-front {
+  filter: drop-shadow(0 3px 3px rgb(90 10 14 / 0.28));
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-natal-garland]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(transparent, var(--member-fundo));
+  content: "";
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .natal-bulb {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-natal-village] {
+  display: block;
+  height: var(--natal-village-height);
+  overflow: hidden;
+  mask-image: linear-gradient(#000 88%, transparent);
+  pointer-events: none;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .natal-hill {
+  filter: drop-shadow(0 -2px 3px rgb(90 10 14 / 0.15));
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .natal-cutout {
+  filter: drop-shadow(0 2px 2px rgb(90 10 14 / 0.20));
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] section:has(> .app-section-title) {
+  scroll-margin-top: calc(5rem + var(--natal-garland-height));
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .app-section-title {
+  color: #7a0f14;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] .app-section-title::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 0.5rem;
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23f2b33d' d='M8 0l2.3 5.3 5.7.6-4.3 3.8 1.2 5.7L8 12.5l-4.9 2.9 1.2-5.7L0 5.9l5.7-.6Z'/%3E%3C/svg%3E");
+  content: "";
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] :has(> .app-main-cover) {
+  border: 0;
+  border-radius: var(--app-raio);
+  box-shadow: 0 14px 28px -16px rgb(122 15 20 / 0.55);
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li > a {
+  border-color: #efd2c6;
+  background-color: #fffdf8;
+  box-shadow: 0 1px 0 rgb(122 15 20 / 0.06), 0 6px 14px -10px rgb(122 15 20 / 0.35);
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li > a:is(:hover, :focus-visible) {
+  border-color: var(--member-destaque);
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-file-cover] {
+  rotate: -2deg;
+}
+
+[data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li:nth-child(even) [data-file-cover] {
+  rotate: 1.5deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-member-theme="app"] div[data-niche-theme="natal"] .natal-bulb {
+    animation: natal-twinkle 2.6s ease-in-out infinite alternate;
+  }
+
+  [data-member-theme="app"] div[data-niche-theme="natal"] .natal-ornament {
+    transform-origin: 0 0;
+    animation: natal-sway 5s ease-in-out infinite alternate;
+  }
+
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-natal-snow] circle {
+    animation: natal-snow linear infinite;
+  }
+
+  [data-member-theme="app"] div[data-niche-theme="natal"] .natal-window {
+    animation: natal-window 3.5s ease-in-out infinite alternate;
+  }
+
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li {
+    animation: natal-hang 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li:nth-child(2) { animation-delay: 70ms; }
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li:nth-child(3) { animation-delay: 140ms; }
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li:nth-child(4) { animation-delay: 210ms; }
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li:nth-child(5) { animation-delay: 280ms; }
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li:nth-child(n + 6) { animation-delay: 350ms; }
+
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-cover] {
+    transition: rotate 320ms cubic-bezier(0.22, 1, 0.36, 1), translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] > li > a:is(:hover, :focus-visible) [data-file-cover] {
+    rotate: 0deg;
+    translate: 0 -2px;
+  }
+
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-file-list] a:hover [data-file-action] svg {
+    animation: natal-nudge 420ms ease-in-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-member-theme="app"] div[data-niche-theme="natal"] [data-natal-snow] {
+    display: none;
+  }
+}
+
+@keyframes natal-twinkle {
+  from { opacity: 0.55; filter: drop-shadow(0 0 0 currentColor); }
+  to { opacity: 1; filter: drop-shadow(0 0 4px currentColor); }
+}
+
+@keyframes natal-sway {
+  from { rotate: -3deg; }
+  to { rotate: 3deg; }
+}
+
+@keyframes natal-snow {
+  0% { opacity: 0; translate: 0 0; }
+  18%, 65% { opacity: 1; }
+  100% { opacity: 0; translate: 0 90px; }
+}
+
+@keyframes natal-window {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+@keyframes natal-hang {
+  from { translate: 0 -6px; rotate: -0.6deg; opacity: 0.35; }
+  to { translate: 0 0; rotate: 0deg; opacity: 1; }
+}
+
+@keyframes natal-nudge {
+  50% { translate: 0 2px; }
 }

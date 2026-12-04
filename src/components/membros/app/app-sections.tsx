@@ -13,7 +13,7 @@ type PreviewProps = { storeSlug: string; preview: PreviewContext; complementScen
 export function AppSection({ id, title, heading: Heading = 'h2', children }: { id: string; title: string; heading?: 'h2' | 'h3'; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-24 px-4 pt-8">
-      <Heading id={`${id}-titulo`} className="app-title mb-3 text-lg leading-tight font-bold">{title}</Heading>
+      <Heading id={`${id}-titulo`} className="app-title app-section-title mb-3 text-lg leading-tight font-bold">{title}</Heading>
       {children}
     </section>
   )
@@ -21,9 +21,9 @@ export function AppSection({ id, title, heading: Heading = 'h2', children }: { i
 
 export function AppMainCover({ product }: { product: Product }) {
   return product.bannerUrl ? (
-    <AppCover title={product.title} imageUrl={product.bannerUrl} fit="cover" eager sizes="(min-width: 576px) 544px, 100vw" className="aspect-video" />
+    <AppCover title={product.title} imageUrl={product.bannerUrl} fit="cover" eager sizes="(min-width: 576px) 544px, 100vw" className="app-main-cover aspect-video" />
   ) : (
-    <AppCover title={product.title} imageUrl={product.coverUrl} eager sizes="(min-width: 576px) 360px, 70vw" className="aspect-[4/3]" />
+    <AppCover title={product.title} imageUrl={product.coverUrl} eager sizes="(min-width: 576px) 360px, 70vw" className="app-main-cover aspect-[4/3]" />
   )
 }
 

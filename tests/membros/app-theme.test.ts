@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { Window } from 'happy-dom'
 import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import LojaLayout, { generateMetadata, generateViewport } from '@/app/[loja]/layout'
@@ -13,6 +14,11 @@ vi.mock('@/lib/data/stores', () => ({ getStoreBySlug: async (slug: string) => ({
 const product: Product = { id: 'p', storeId: 's', slug: 'atlas-visual-das-patologias', title: 'Atlas', track: '', description: '', coverUrl: null, bannerUrl: null, checkoutUrl: null, role: 'front', isFeatured: true, sortOrder: 0, isPublished: true }
 const cssPath = 'src/app/[loja]/app-theme.css'
 const css = (existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : '').replace(/\/\*[\s\S]*?\*\//g, '')
+const cssWindow = new Window()
+const stylesheet = new cssWindow.CSSStyleSheet()
+stylesheet.replaceSync(css)
+const appRules = stylesheet.cssRules.flatMap((rule) => rule instanceof cssWindow.CSSMediaRule ? rule.cssRules : [rule])
+  .filter((rule) => rule instanceof cssWindow.CSSStyleRule)
 
 describe('tema app da loja materiais', () => {
   it('ativa apenas o slug exato', () => {
@@ -90,9 +96,8 @@ describe('tema app da loja materiais', () => {
   })
 
   it('mantém toda regra de estilo dentro do tema app', () => {
-    const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim()).filter((value) => !value.startsWith('@'))
-    expect(selectors.length).toBeGreaterThan(0)
-    for (const selector of selectors) expect(selector.startsWith('[data-member-theme="app"]')).toBe(true)
+    expect(appRules.length).toBeGreaterThan(0)
+    for (const rule of appRules) expect(rule.selectorText.startsWith('[data-member-theme="app"]')).toBe(true)
   })
 
   it.each([
@@ -116,7 +121,10 @@ describe('tema app da loja materiais', () => {
   })
 
   it('não guarda nada do visual preto e dourado', () => {
-    expect(css).not.toMatch(/#c9a961|#d8bd7e|#0a0a0a|Cormorant|serif/i)
+    expect(css).not.toMatch(/#c9a961|#d8bd7e|#0a0a0a|Cormorant/i)
+    for (const rule of appRules.filter((rule) => !rule.selectorText.includes('[data-niche-theme="natal"]'))) {
+      expect(rule.style.fontFamily).not.toMatch(/\bserif\b/i)
+    }
   })
 
   it.each([

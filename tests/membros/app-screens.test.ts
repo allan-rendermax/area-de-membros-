@@ -5,6 +5,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppAccount } from '@/components/membros/app/app-account'
 import { AppCover } from '@/components/membros/app/app-cover'
+import { AppFiles } from '@/components/membros/app/app-files'
 import { AppHome } from '@/components/membros/app/app-home'
 import { AppLogin } from '@/components/membros/app/app-login'
 import { AppProduct } from '@/components/membros/app/app-product'
@@ -220,8 +221,59 @@ describe('produto', () => {
   })
 })
 
+describe('miniaturas dos arquivos', () => {
+  const coverUrl = 'https://img.example/arquivo.webp'
+  const item = { id: 'i1', moduleId: 'm1', title: 'Mapa completo', kind: 'arquivo' as const, url: 'https://example.test/arquivo.pdf', sortOrder: 0, isPublished: true }
+  const props = (url: string | null) => ({ items: [{ ...item, coverUrl: url }], storeSlug: 'materiais', preview: false as const })
+  const fileIcon = 'a > span[aria-hidden="true"] > svg'
+
+  it.each([coverUrl, 'http://img.example/arquivo.webp'])('mostra a capa decorativa de %s', (url) => {
+    const { doc } = render(AppFiles, props(url))
+    const image = doc.querySelector('a img[data-file-cover]')
+    expect(image?.getAttribute('src')).toBe(url)
+    expect(image?.getAttribute('alt')).toBe('')
+    expect(doc.querySelector(fileIcon)).toBeNull()
+  })
+
+  it.each([null, 'javascript:alert(1)'])('continua mostrando o ícone quando a capa é %j', (url) => {
+    const { doc } = render(AppFiles, props(url))
+    expect(doc.querySelector('img')).toBeNull()
+    expect(doc.querySelector(fileIcon)).not.toBeNull()
+  })
+
+  it('restaura o ícone quando a capa falha', () => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    cleanup = () => { act(() => root.unmount()); container.remove() }
+    act(() => root.render(createElement(AppFiles, props(coverUrl))))
+    const image = container.querySelector('img[data-file-cover]')
+    expect(image).not.toBeNull()
+    act(() => { image?.dispatchEvent(new Event('error')) })
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector(fileIcon)).not.toBeNull()
+  })
+})
+
 describe('estrutura, login e conta', () => {
   const shell = { store, active: 'home' as const, preview: false as const, supportUrl: support, children: 'conteúdo' }
+
+  it('emoldura a página inteira quando a loja app usa o tema natal', () => {
+    const { doc } = render(AppShell, { ...shell, nicheTheme: 'natal' })
+    expect(doc.querySelector('header [data-natal-garland]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(doc.querySelector('main + [data-natal-village]')?.getAttribute('aria-hidden')).toBe('true')
+    expect(doc.querySelectorAll('header [data-natal-snow] circle')).toHaveLength(12)
+  })
+
+  it.each([
+    { ...shell },
+    { ...shell, children: createElement('section', { 'data-niche-theme': 'natal' }, 'Infantil') },
+    { ...shell, store: { ...store, slug: 'arquitetura' }, nicheTheme: 'natal' as const },
+  ])('preserva a página sem moldura quando o tema natal não é da loja inteira', (props) => {
+    const { doc } = render(AppShell, props)
+    expect(doc.querySelector('[data-natal-garland], [data-natal-village], [data-natal-snow]')).toBeNull()
+  })
 
   it('marca a página atual no menu e deixa o WhatsApp acima dele', () => {
     const { doc } = render(AppShell, shell)

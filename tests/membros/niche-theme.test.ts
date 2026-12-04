@@ -60,3 +60,31 @@ it.each([
   expect(computed('footer').color).toBe(footerText)
   expect(computed('[data-niche-theme]').color).toBe('#c8102e')
 })
+
+it.each(['no-preference', 'reduce'])('respeita a preferência de movimento %s na moldura', (prefersReducedMotion) => {
+  const window = new Window({ settings: { device: { prefersReducedMotion } } })
+  const { document } = window
+  const style = document.createElement('style')
+  style.textContent = readFileSync('src/app/[loja]/app-theme.css', 'utf8')
+  document.head.append(style)
+  document.body.innerHTML = `
+    <div data-member-theme="app">
+      <div data-niche-theme="natal">
+        <svg data-natal-snow></svg>
+        <svg><ellipse class="natal-bulb"></ellipse></svg>
+        <ul data-file-list><li><a href="#"><img data-file-cover alt=""></a></li></ul>
+      </div>
+    </div>`
+  const computed = (selector: string) => window.getComputedStyle(document.querySelector(selector)!)
+  if (prefersReducedMotion === 'reduce') {
+    expect(computed('[data-natal-snow]').display).toBe('none')
+    expect(computed('.natal-bulb').animation).not.toContain('natal-twinkle')
+    expect(computed('li').animation).not.toContain('natal-hang')
+    expect(computed('img').transition).not.toMatch(/rotate|translate/)
+  } else {
+    expect(computed('[data-natal-snow]').display).not.toBe('none')
+    expect(computed('.natal-bulb').animation).toContain('natal-twinkle')
+    expect(computed('li').animation).toContain('natal-hang')
+    expect(computed('img').transition).toMatch(/rotate.*translate/)
+  }
+})
