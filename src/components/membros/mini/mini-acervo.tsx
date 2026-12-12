@@ -15,6 +15,7 @@ export function MiniAcervo({ files }: { files: MiniFile[] }) {
   useEffect(() => { if (window.location.hash === '#buscar') input.current?.focus() }, [])
   const tracks = [...new Set(files.map((file) => file.track).filter(Boolean))]
   const shown = files.filter((file) => (track === ALL || file.track === track) && matchesFile(file, query))
+  const isOnly = (file: MiniFile) => files.filter((other) => other.productId === file.productId).length === 1
   return (
     <div className="space-y-3 px-5 pt-4">
       {files.length >= SEARCH_MIN_FILES && (
@@ -26,7 +27,7 @@ export function MiniAcervo({ files }: { files: MiniFile[] }) {
       )}
       {tracks.length > 1 && <MiniFilter label="Filtrar por tipo" options={[ALL, ...tracks]} value={track} onChange={setTrack} />}
       <p role="status" className="sr-only">{shown.length === 1 ? '1 arquivo' : `${shown.length} arquivos`}</p>
-      {shown.length > 0 ? <ul className="space-y-2.5 pt-1">{shown.map((file) => <MiniFileRow key={file.id} file={file} showProduct />)}</ul> : (
+      {shown.length > 0 ? <ul className="space-y-2.5 pt-1">{shown.map((file) => <MiniFileRow key={file.id} file={file} lead={isOnly(file) ? 'produto' : 'arquivo'} />)}</ul> : (
         <div className="mini-cartao p-6 text-center">
           <p className="mini-titulo">Nada encontrado</p>
           <p className="mt-1 text-texto-suave">Tente outra palavra ou escolha Tudo.</p>

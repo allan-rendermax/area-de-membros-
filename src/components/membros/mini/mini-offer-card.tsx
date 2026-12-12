@@ -13,7 +13,7 @@ export function MiniOfferCard({ offer, requested = false }: { offer: MiniOfferVi
   const className = `mini-cartao flex items-center gap-3.5 p-3 ${requested ? 'mini-pedido' : ''}`
   const body = (
     <>
-      <AppCover title={offer.title} imageUrl={offer.coverUrl} fit="cover" sizes="84px" className="h-21 w-21 shrink-0 self-start rounded-2xl" />
+      <AppCover title={offer.title} imageUrl={offer.coverUrl} fit="cover" sizes="72px" className="aspect-[2/3] w-18 shrink-0 rounded-xl" />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] leading-snug font-bold [overflow-wrap:anywhere]">{offer.title}</span>
         {offer.description && <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-texto-suave">{offer.description}</span>}

@@ -36,7 +36,8 @@ export function MiniAccount({ page: { store, customer, owned, preview, scenario,
 
       <MiniSection id="instalar" title="Instalar no celular">
         <div className="mini-cartao p-4">
-          <p className="leading-relaxed text-texto-suave">Seus materiais viram um ícone na tela do celular. No iPhone, abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. No Android, abra no Chrome, toque nos três pontos e em Adicionar à tela inicial.</p>
+          <p className="text-[15px] leading-relaxed text-texto-suave"><strong className="text-texto">iPhone:</strong> no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-texto-suave"><strong className="text-texto">Android:</strong> no Chrome, toque nos três pontos e em Adicionar à tela inicial.</p>
           <InstallAppButton className="mt-3 min-h-11 rounded-full! px-5" />
         </div>
       </MiniSection>

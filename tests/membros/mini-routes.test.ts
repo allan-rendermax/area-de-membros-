@@ -16,7 +16,7 @@ const ITEMS = { basico: uuid(1), completo: uuid(2), extra: uuid(3), pack: uuid(4
 const item = (id: string, title: string, patch: Partial<Item> = {}): Item => ({ id, moduleId: 'm', title, kind: 'arquivo', url: `https://supabase.example/${id}/segredo.pdf`, coverUrl: null, sortOrder: 0, isPublished: true, ...patch })
 const row = (productId: string, requiredLevel: AccessLevel, items: Item[]): ModuleWithItems => ({ id: `${productId}-${requiredLevel}`, productId, title: 'Material', requiredLevel, sortOrder: 0, isPublished: true, items })
 const state = vi.hoisted(() => ({
-  granted: {} as Record<string, 'basic' | 'complete'>, group: null as string | null, kind: 'arquivo' as 'arquivo' | 'link' | 'video', available: true, upgrade: null as string | null, orders: [] as unknown[], black: null as string | null,
+  granted: {} as Record<string, 'basic' | 'complete'>, group: null as string | null, kind: 'arquivo' as 'arquivo' | 'link' | 'video', available: true, upgrade: null as string | null, orders: [] as unknown[], black: null as string | null, pathology: false,
   session: vi.fn(), preview: vi.fn(), visits: vi.fn(), access: vi.fn(), listOrders: vi.fn(),
 }))
 const modules = () => [
@@ -27,7 +27,11 @@ const modules = () => [
 ]
 const store = () => ({ id: 's1', slug: 'arquitetura', name: 'Arquitetura na Prática', memberLibraryMode: 'grouped' as const, logoUrl: null, supportUrl: null, supportWhatsapp: null, loginImageUrl: null, communityWhatsappUrl: state.group })
 const customer = { id: 'c', email: 'aluno@example.test', name: 'Ana Souza', blockedAt: null }
-const all = () => products.map((value) => value.id === 'atlas' ? { ...value, upgradeCheckoutUrl: state.upgrade } : value)
+const pathology = [
+  product('pat', { slug: 'atlas-visual-das-patologias-na-construcao-civil-completo', complementaryProductId: 'protocolo', sortOrder: 8, ...buy('pat') }),
+  product('protocolo', { slug: 'protocolo-anti-retrabalho', title: 'Protocolo Anti-Retrabalho', role: 'upsell', sortOrder: 9, ...buy('protocolo') }),
+]
+const all = () => [...products.map((value) => value.id === 'atlas' ? { ...value, upgradeCheckoutUrl: state.upgrade } : value), ...(state.pathology ? pathology : [])]
 
 vi.mock('server-only', () => ({}))
 vi.mock('next/navigation', () => ({
@@ -69,7 +73,7 @@ const { PathologyUpsell } = await import('@/components/membros/pathology-upsell'
 
 beforeEach(() => {
   vi.stubEnv('MINI_APP_STORES', 'arquitetura')
-  Object.assign(state, { granted: { atlas: 'complete', tropical: 'basic' }, group: null, kind: 'arquivo', available: true, upgrade: null, orders: [], black: null })
+  Object.assign(state, { granted: { atlas: 'complete', tropical: 'basic' }, group: null, kind: 'arquivo', available: true, upgrade: null, orders: [], black: null, pathology: false })
   state.session.mockReset().mockImplementation(async () => ({ store: store(), customer }))
   state.preview.mockReset().mockImplementation(async () => ({ store: store(), customer: null }))
   state.visits.mockReset().mockResolvedValue([])
@@ -229,6 +233,15 @@ describe('produto no mini app', () => {
     state.kind = 'arquivo'
     vi.stubEnv('MINI_APP_STORES', '')
     await expect(page(ItemPage(args({ id: ITEMS.completo })))).resolves.toBeTruthy()
+  })
+
+  it('oferece o Protocolo uma vez só e para quem ainda não tem', async () => {
+    Object.assign(state, { pathology: true, granted: { pat: 'complete' } })
+    const { html, doc } = await open(pathology[0].slug)
+    expect(html).toContain('f2b5337a076c0be3ccd09fdcfc651601')
+    expect(doc.querySelector('#complementos')).toBeNull()
+    state.granted = { pat: 'complete', protocolo: 'complete' }
+    expect((await open(pathology[0].slug)).html).not.toContain('f2b5337a076c0be3ccd09fdcfc651601')
   })
 
   it('marca a origem no banner do Protocolo', () => {

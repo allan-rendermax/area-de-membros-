@@ -43,6 +43,13 @@ describe('acervo', () => {
     expect(titles()).toEqual(['3'])
   })
 
+  it('destaca o nome do material quando ele tem um arquivo só, e o do arquivo quando tem vários', () => {
+    const named = (id: string, title: string, productId: string, productTitle: string) => ({ ...file(id, title, 'Atlas Visuais', productTitle), productId })
+    show([named('1', 'Atlas completo + 3 bônus', 'fun', 'Atlas Visual de Fundações'), named('2', 'Planilha', 'kit', 'Kit de Obras'), named('3', 'Checklist', 'kit', 'Kit de Obras')])
+    const lines = [...host.querySelectorAll('li')].map((row) => [...row.querySelectorAll('[data-linha]')].map((line) => line.textContent))
+    expect(lines).toEqual([['Atlas Visual de Fundações', 'Atlas completo + 3 bônus'], ['Planilha', 'Kit de Obras'], ['Checklist', 'Kit de Obras']])
+  })
+
   it('some com o filtro quando há uma trilha só e com a busca quando há poucos arquivos', () => {
     show(files.slice(0, 3))
     expect(host.querySelectorAll('button')).toHaveLength(0)

@@ -9,7 +9,7 @@ import { withPreview } from '@/lib/membros/paths'
 import { SUPPORT_EMAIL } from '@/lib/support/contact'
 import { AppCover } from '../app/app-cover'
 import { MaterialHelp } from '../material-help'
-import { PathologyUpsell } from '../pathology-upsell'
+import { PROTOCOLO_SLUG, PathologyUpsell, hasPathologyUpsell } from '../pathology-upsell'
 import { MiniFileLink, MiniFileRow } from './mini-file-row'
 import { MiniIcon } from './mini-icons'
 import { MiniOfferCard, toOfferView } from './mini-offer-card'
@@ -42,7 +42,10 @@ export function MiniProduct({ page, product, level, files, lockedModules, blocke
   requested?: string
 }) {
   const { store, preview, scenario, supportUrl } = page
-  const offers = offersForProduct(page.input, page.offers, product)
+  const ownsProtocolo = page.owned.some((candidate) => candidate.slug === PROTOCOLO_SLUG)
+  const banner = !preview && !ownsProtocolo && hasPathologyUpsell(store.slug, product.slug)
+  // O banner já vende o Protocolo: não repete o mesmo material na lista.
+  const offers = offersForProduct(page.input, page.offers, product).filter((offer) => !banner || offer.product.slug !== PROTOCOLO_SLUG)
   const only = files.length === 1 ? files[0] : null
   const groups = (page.modules.get(product.id) ?? [])
     .map((module) => ({ module, files: files.filter((file) => module.items.some((item) => item.id === file.id)) }))
@@ -52,7 +55,7 @@ export function MiniProduct({ page, product, level, files, lockedModules, blocke
       <div className="mini-produto mini-escuro px-5 pt-5 pb-14">
         <Link href={withPreview(`/${store.slug}`, preview, scenario)} aria-label="Voltar ao início" className="mini-redondo"><MiniIcon name="voltar" /></Link>
         <div className="mt-5 flex items-center gap-4">
-          <AppCover title={product.title} imageUrl={product.coverUrl} fit="cover" eager sizes="132px" className="mini-capa aspect-[3/4] w-[33%] max-w-33 shrink-0 rounded-2xl" />
+          <AppCover title={product.title} imageUrl={product.coverUrl} fit="cover" eager sizes="132px" className="mini-capa aspect-[2/3] w-[31%] max-w-33 shrink-0 rounded-2xl" />
           <div className="min-w-0 flex-1">
             <h1 className="mini-display text-[1.75rem] leading-[1.05] [overflow-wrap:anywhere]">{product.title}</h1>
             {product.contentMode === 'versions' && <p className="mini-suave mt-2 text-sm font-semibold">{level === 'complete' ? 'Versão completa' : 'Versão básica'}</p>}
@@ -82,7 +85,7 @@ export function MiniProduct({ page, product, level, files, lockedModules, blocke
 
         {lockedModules.length > 0 && <Upgrade page={page} product={product} lockedModules={lockedModules} />}
 
-        {!preview && <div className="px-5 empty:hidden"><PathologyUpsell storeSlug={store.slug} productSlug={product.slug} /></div>}
+        {banner && <div className="mini-banner px-5"><PathologyUpsell storeSlug={store.slug} productSlug={product.slug} /></div>}
 
         {offers.length > 0 && (
           <MiniSection id="complementos" title="Combina com este material">

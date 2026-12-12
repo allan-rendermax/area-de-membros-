@@ -110,7 +110,7 @@ export function MiniHome({ page, unavailable }: { page: MiniPage; unavailable: b
       {suggestion && (
         <MiniSection id="sugestao" title="Combina com o que você tem" data-mini-sugestao action={<Link href={href('/mais')} className="-my-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-destaque">Ver mais</Link>}>
           <Link href={href(`/mais?comprar=${suggestion.product.slug}`)} className="mini-cartao flex min-h-17 items-center gap-3 p-3">
-            <AppCover title="" imageUrl={suggestion.product.coverUrl} fit="cover" sizes="56px" className="h-14 w-14 shrink-0 rounded-xl" />
+            <AppCover title="" imageUrl={suggestion.product.coverUrl} fit="cover" sizes="48px" className="aspect-[2/3] w-12 shrink-0 rounded-lg" />
             <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">{suggestion.product.title}</span>
             <MiniIcon name="seta" className="h-5 w-5 shrink-0 text-texto-suave" />
           </Link>
