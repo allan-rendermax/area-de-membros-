@@ -96,7 +96,7 @@
 /* Produto: topo em degradê e folha clara por cima */
 [data-member-theme="mini"] .mini-produto { color: #ffffff; background: radial-gradient(90% 320px at 100% 0, #3a7acb 0%, transparent 70%), linear-gradient(170deg, var(--mini-navy-600), var(--mini-navy-800) 60%, var(--mini-navy-900)); }
 [data-member-theme="mini"] .mini-folha { position: relative; margin-top: -1.75rem; border-radius: 1.875rem 1.875rem 0 0; background: var(--member-fundo); }
-[data-member-theme="mini"] .mini-capa { box-shadow: 0 14px 24px -8px rgb(0 0 0 / 0.55); }
+[data-member-theme="mini"] .mini-capa { color: var(--mini-navy-800); box-shadow: 0 14px 24px -8px rgb(0 0 0 / 0.55); }
 
 /* Destaque da loja */
 [data-member-theme="mini"] .mini-loja { color: #ffffff; border-radius: 1.625rem; background: radial-gradient(90% 100% at 100% 0, rgb(255 122 32 / 0.95) 0%, rgb(255 106 26 / 0.42) 34%, transparent 66%), var(--mini-grad-navy); box-shadow: var(--mini-sombra-navy); }
