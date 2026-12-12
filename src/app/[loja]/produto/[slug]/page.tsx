@@ -30,7 +30,7 @@ import { MiniProduct } from '@/components/membros/mini/mini-product'
 import { MiniShell } from '@/components/membros/mini/mini-shell'
 import { loadMiniPage } from '@/lib/data/mini-page'
 import { isMiniApp } from '@/lib/membros/mini-app'
-import { isUsableItem } from '@/lib/membros/mini-library'
+import { lockedMiniModules } from '@/lib/membros/mini-library'
 import { getMemberTheme, nicheTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
@@ -43,10 +43,7 @@ async function renderMiniProduct(loja: string, slug: string, query: Record<strin
   if (!product || (!editorial && !product.isPublished)) notFound()
   const level = page.levelOf(product)
   if (!level) redirect(withPreview(`/${store.slug}?comprar=${product.slug}`, preview, scenario))
-  const lockedModules = level !== 'basic' || editorial ? [] : (page.modules.get(product.id) ?? [])
-    .filter((module) => module.isPublished && !canAccessProductModule(level, module.requiredLevel, product.contentMode, editorial))
-    .map((module) => ({ ...module, items: module.items.filter((item) => item.isPublished && isUsableItem(item)) }))
-    .filter((module) => module.items.length > 0)
+  const lockedModules = lockedMiniModules(product, level, page.modules.get(product.id) ?? [], preview)
   return (
     <MiniShell page={page} active={null} simulationHref={product.isPublished ? undefined : `/${store.slug}`}>
       <MiniProduct page={page} product={product} level={level} files={page.files.filter((file) => file.productId === product.id)} lockedModules={lockedModules}

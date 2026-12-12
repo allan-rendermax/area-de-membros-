@@ -115,3 +115,12 @@ export function offersForProduct(input: ContextualInput, offers: readonly MiniOf
   const ids = new Set([...projectProductComplements(input, product.id).optional.map((complement) => complement.id), product.complementaryProductId])
   return offers.filter((offer) => ids.has(offer.product.id))
 }
+
+/** O que a versão completa tem e a básica não abre. Vazio para quem já tem a completa e na prévia editorial. */
+export function lockedMiniModules(product: Product, level: AccessLevel | undefined, modules: readonly ModuleWithItems[], preview: PreviewContext): ModuleWithItems[] {
+  if (level !== 'basic' || previewIncludesDrafts(preview)) return []
+  return modules
+    .filter((module) => module.isPublished && !canAccessProductModule(level, module.requiredLevel, product.contentMode, false))
+    .map((module) => ({ ...module, items: module.items.filter((item) => item.isPublished && isUsableItem(item)) }))
+    .filter((module) => module.items.length > 0)
+}

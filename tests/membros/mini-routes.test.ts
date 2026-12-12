@@ -115,6 +115,18 @@ describe('início do mini app', () => {
     expect(doc.querySelector(`a[href="/arquitetura/item/${ITEMS.basico}/abrir"]`)).toBeNull()
   })
 
+  it('com um material só, na versão básica e já aberto, ainda mostra a versão completa e o caminho do produto', async () => {
+    Object.assign(state, { granted: { atlas: 'basic' }, upgrade: 'https://checkout.test/upgrade?utm_source=area_de_membros' })
+    state.visits.mockResolvedValue([visit(ITEMS.basico)])
+    const { doc, html } = await page(HomePage(args()))
+    expect(doc.querySelector('[data-mini-destaque] a')?.textContent).toBe('Continuar')
+    expect(doc.querySelector('[data-mini-upgrade] a')?.getAttribute('href')).toBe(state.upgrade)
+    expect(doc.querySelector('[data-mini-arquivos] a[href="/arquitetura/produto/atlas"]')?.textContent).toBe('Ver detalhes')
+    expect(html).not.toContain(ITEMS.completo)
+    state.granted = { atlas: 'complete' }
+    expect((await page(HomePage(args()))).doc.querySelector('[data-mini-upgrade]')).toBeNull()
+  })
+
   it('continua do último arquivo aberto e, sem histórico, abre o produto', async () => {
     state.visits.mockResolvedValue([visit('removido'), visit(ITEMS.completo)])
     const resumed = (await page(HomePage(args()))).doc.querySelector('[data-mini-destaque] a')
