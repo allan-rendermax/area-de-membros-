@@ -334,11 +334,17 @@ describe('estrutura, login e conta', () => {
   })
 
   it('mostra um carregamento próprio na loja genérica e mantém o das outras', () => {
-    const inTheme = (theme: 'app' | 'arquitetura' | undefined, Page: ComponentType) => parse(createElement(MemberTheme, { theme }, createElement(Page)))
+    const inTheme = (theme: 'app' | 'mini' | 'arquitetura' | undefined, Page: ComponentType) => parse(createElement(MemberTheme, { theme }, createElement(Page)))
     const plain = (Skeleton: ComponentType, theme: 'arquitetura' | undefined) => parse(createElement(MemberTheme, { theme }, createElement(Skeleton))).html
     for (const Page of [StoreLoading, ProductLoading, ItemLoading]) {
       const { doc, text } = inTheme('app', Page)
       expect(doc.querySelector('[data-app-loading][role="status"] .app-topo')).not.toBeNull()
+      expect(text).toBe('Carregando…')
+    }
+    for (const Page of [StoreLoading, ProductLoading, ItemLoading]) {
+      const { doc, text } = inTheme('mini', Page)
+      expect(doc.querySelector('[data-app-loading][role="status"] .mini-navy')).not.toBeNull()
+      expect(doc.querySelector('.app-topo')).toBeNull()
       expect(text).toBe('Carregando…')
     }
     for (const theme of ['arquitetura', undefined] as const) {
@@ -348,6 +354,7 @@ describe('estrutura, login e conta', () => {
     }
     route.pathname = '/materiais/entrar'
     expect(inTheme('app', StoreLoading).doc.querySelector('.app-topo')).toBeNull()
+    expect(inTheme('mini', StoreLoading).doc.querySelector('.mini-navy')).toBeNull()
     route.pathname = '/materiais'
   })
 
