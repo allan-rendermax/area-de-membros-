@@ -23,11 +23,23 @@ import { arrangeComplementaryTracks, findRequestedComplement, selectComplementar
 import { ComplementPoster, ComplementPurchasePrompt } from '@/components/membros/product-complement'
 import { renderContextualHome } from '@/components/membros/contextual-library-home'
 import { renderAppHome } from '@/components/membros/app/render-app-home'
+import { redirect } from 'next/navigation'
+import { MiniHome } from '@/components/membros/mini/mini-home'
+import { MiniShell } from '@/components/membros/mini/mini-shell'
+import { loadMiniPage } from '@/lib/data/mini-page'
+import { isMiniApp } from '@/lib/membros/mini-app'
+import { resolveMiniRequest } from '@/lib/membros/mini-library'
 
 export const dynamic = 'force-dynamic'
 
 export default async function VitrinePage({ params, searchParams }: PageProps<'/[loja]'>) {
   const [{ loja }, query] = await Promise.all([params, searchParams])
+  if (isMiniApp(loja)) {
+    const page = await loadMiniPage(loja, query)
+    const target = typeof query.comprar === 'string' ? resolveMiniRequest(page.input, query.comprar, page.store.slug) : undefined
+    if (target) redirect(withPreview(target, page.preview, page.scenario))
+    return <MiniShell page={page} active="inicio"><MiniHome page={page} unavailable={target === null} /></MiniShell>
+  }
   const { comprar } = query
   const preview = previewContext(query)
   const { store, customer } = await (preview ? requireStorePreview(loja) : requireStoreSession(loja))

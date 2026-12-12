@@ -6,6 +6,7 @@ import { resourceLabel } from '@/lib/content/resource-label'
 import { isHttpUrl } from '@/lib/content/url'
 import { toVideoEmbed } from '@/lib/content/video'
 import type { AccessLevel, Item, ItemKind, ModuleWithItems, Product } from '@/lib/domain/types'
+import { resolveContextualRequest } from './contextual-library'
 import { withPreview } from './paths'
 import { previewIncludesDrafts, type PreviewContext } from './preview-context'
 
@@ -88,4 +89,23 @@ const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toL
 export function matchesFile(file: Pick<MiniFile, 'title' | 'productTitle'>, query: string): boolean {
   const text = plain(`${file.title} ${file.productTitle}`)
   return plain(query).split(/\s+/).every((word) => text.includes(word))
+}
+
+/** Com poucos arquivos, a lista inteira cabe na tela e a busca só atrapalha. */
+export const SEARCH_MIN_FILES = 5
+
+/** "Atlas Visual das Patologias na Construção Civil" → "Patologias na Construção Civil". */
+export function shortTitle(title: string): string {
+  const full = title.trim()
+  return full.replace(/\s+[—–]\s+.*$/, '').replace(/^Atlas Visual d(?:e|o|a|os|as)\s+/i, '') || full
+}
+
+/** Destino de um link antigo com ?comprar=slug. null: não há o que abrir nem comprar. */
+export function resolveMiniRequest(input: ContextualInput, slug: string, storeSlug: string): string | null {
+  const contextual = resolveContextualRequest(input, slug, storeSlug)
+  if (contextual.kind === 'owned' || contextual.kind === 'offer') return contextual.href
+  const product = visible(input).find((candidate) => candidate.slug === slug)
+  if (!product) return null
+  if (input.granted.has(product.id)) return `/${storeSlug}/produto/${product.slug}`
+  return buildMiniOffers(input).some((offer) => offer.product.id === product.id) ? `/${storeSlug}/mais?comprar=${product.slug}` : null
 }

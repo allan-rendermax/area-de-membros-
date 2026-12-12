@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContextualInput } from '@/lib/access/contextual-complements'
 import type { AccessLevel, ModuleWithItems, Product } from '@/lib/domain/types'
-import { buildMiniFiles, buildMiniOffers, buildMiniOwned, matchesFile, pickMiniHero, type MiniFile } from '@/lib/membros/mini-library'
+import { buildMiniFiles, buildMiniOffers, buildMiniOwned, matchesFile, pickMiniHero, resolveMiniRequest, shortTitle, type MiniFile } from '@/lib/membros/mini-library'
 import { product, relation } from '../fixtures/contextual-products'
 
 const buy = (id: string) => ({ checkoutUrl: `https://checkout.test/${id}?utm_source=area_de_membros` })
@@ -97,5 +97,29 @@ describe('busca', () => {
   const laje = file('x', { title: 'Infiltração em laje', productTitle: 'Arquitetura Hospitalar' })
   it.each([['INFILTRACAO', true], ['hospitalar', true], ['  ', true], ['laje infiltração', true], ['escada', false]])('"%s" → %s', (query, found) => {
     expect(matchesFile(laje, query)).toBe(found)
+  })
+})
+
+describe('título curto', () => {
+  it.each([
+    ['Atlas Visual das Patologias na Construção Civil', 'Patologias na Construção Civil'],
+    ['Atlas Visual do Design Biofílico — Guia Técnico para Projetar com a Natureza', 'Design Biofílico'],
+    ['Pack AutoCAD Pro', 'Pack AutoCAD Pro'], ['Atlas Visual de ', 'Atlas Visual de'],
+  ])('%s → %s', (title, short) => { expect(shortTitle(title)).toBe(short) })
+})
+
+describe('link antigo com ?comprar=', () => {
+  const request = (slug: string, granted: string[], patch: Partial<ContextualInput> = {}) => resolveMiniRequest(input(granted, patch), slug, 'arquitetura')
+  it('leva ao que a pessoa tem, à oferta do principal ou à aba Mais', () => {
+    expect(request('atlas', ['atlas'])).toBe('/arquitetura/produto/atlas')
+    expect(request('planta', ['tropical', 'planta'])).toBe('/arquitetura/produto/planta')
+    expect(request('planta', ['tropical'])).toBe('/arquitetura/produto/tropical?complemento=planta#complementos')
+    expect(request('atlas', ['tropical'])).toBe('/arquitetura/mais?comprar=atlas')
+  })
+  it('avisa quando não há o que abrir nem comprar', () => {
+    expect(request('nao-existe', ['atlas'])).toBeNull()
+    expect(request('planta', ['atlas'])).toBeNull()
+    expect(request('atlas', ['atlas'], { products: [{ ...atlas, isPublished: false }] })).toBeNull()
+    expect(request('tropical', ['atlas'], { products: [atlas, { ...tropical, checkoutUrl: null }] })).toBeNull()
   })
 })

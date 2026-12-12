@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { Window } from 'happy-dom'
+import type { AccessLevel, Item, ModuleWithItems, Product } from '@/lib/domain/types'
+import { product, relation } from '../fixtures/contextual-products'
+
+const buy = (id: string) => ({ checkoutUrl: `https://checkout.test/${id}?utm_source=area_de_membros` })
+const products: Product[] = [
+  product('atlas', { title: 'Atlas Visual das Patologias', contentMode: 'versions', sortOrder: 1, ...buy('atlas') }),
+  product('tropical', { title: 'Atlas Visual de Paisagismo', contentMode: 'versions', sortOrder: 2, ...buy('tropical') }),
+  product('pack', { title: 'Pack AutoCAD', track: 'Softwares e IA', contentMode: 'sections', sortOrder: 3, ...buy('pack') }),
+  product('planta', { title: 'Guia da Planta Certa', catalogVisibility: 'contextual', role: 'orderbump', contentMode: 'sections', sortOrder: 4, ...buy('planta') }),
+]
+const uuid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`
+const ITEMS = { basico: uuid(1), completo: uuid(2), extra: uuid(3), pack: uuid(4), planta: uuid(5) }
+const item = (id: string, title: string, patch: Partial<Item> = {}): Item => ({ id, moduleId: 'm', title, kind: 'arquivo', url: `https://supabase.example/${id}/segredo.pdf`, coverUrl: null, sortOrder: 0, isPublished: true, ...patch })
+const row = (productId: string, requiredLevel: AccessLevel, items: Item[]): ModuleWithItems => ({ id: `${productId}-${requiredLevel}`, productId, title: 'Material', requiredLevel, sortOrder: 0, isPublished: true, items })
+const state = vi.hoisted(() => ({
+  granted: {} as Record<string, 'basic' | 'complete'>, group: null as string | null, kind: 'arquivo' as 'arquivo' | 'link' | 'video', available: true, upgrade: null as string | null, orders: [] as unknown[],
+  session: vi.fn(), preview: vi.fn(), visits: vi.fn(), access: vi.fn(), listOrders: vi.fn(),
+}))
+const modules = () => [
+  row('atlas', 'basic', [item(ITEMS.basico, 'Clique Aqui')]),
+  row('atlas', 'complete', [item(ITEMS.completo, 'Atlas completo + 3 bônus', { kind: state.kind === 'video' ? 'video' : 'link', url: state.kind === 'video' ? 'https://www.youtube.com/watch?v=abcdefghijk' : 'https://drive.example/segredo' }), item(ITEMS.extra, 'Modelo editável')]),
+  row('pack', 'basic', [item(ITEMS.pack, 'Acessar Pack')]),
+  row('planta', 'complete', [item(ITEMS.planta, 'Guia')]),
+]
+const store = () => ({ id: 's1', slug: 'arquitetura', name: 'Arquitetura na Prática', memberLibraryMode: 'grouped' as const, logoUrl: null, supportUrl: null, supportWhatsapp: null, loginImageUrl: null, communityWhatsappUrl: state.group })
+const customer = { id: 'c', email: 'aluno@example.test', name: 'Ana Souza', blockedAt: null }
+const all = () => products.map((value) => value.id === 'atlas' ? { ...value, upgradeCheckoutUrl: state.upgrade } : value)
+
+vi.mock('server-only', () => ({}))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/arquitetura', useSearchParams: () => new URLSearchParams(), useRouter: () => ({ refresh: () => {}, replace: () => {} }),
+  redirect: (target: string) => { throw new Error(`redirect:${target}`) }, notFound: () => { throw new Error('notFound') },
+}))
+vi.mock('@/lib/membros/session', () => ({ getStore: async () => store(), requireStoreSession: state.session }))
+vi.mock('@/lib/membros/preview', () => ({ requireStorePreview: state.preview }))
+vi.mock('@/lib/data/access', () => ({ loadStoreAccess: state.access, loadGrantedProductLevels: async () => new Map(Object.entries(state.granted)) }))
+vi.mock('@/lib/data/orders', () => ({ listAllOrderRefsByEmail: state.listOrders }))
+vi.mock('@/lib/data/products', () => ({
+  listProducts: async () => all(),
+  getProductBySlug: async (_store: string, slug: string) => all().find((value) => value.slug === slug) ?? null,
+  listModulesWithItems: async (id: string) => modules().filter((value) => value.productId === id),
+  listModulesForProducts: async (ids: string[]) => new Map(ids.map((id) => [id, modules().filter((value) => value.productId === id)])),
+  getItemWithContext: async (id: string) => {
+    const owner = modules().find((value) => value.items.some((child) => child.id === id))!
+    return { item: owner.items.find((child) => child.id === id)!, module: owner, product: all().find((value) => value.id === owner.productId)! }
+  },
+}))
+vi.mock('@/lib/data/contextual-complements', () => ({ listContextualRelations: async () => state.available ? { relations: [relation('tropical', 'planta')], available: true } : { relations: [], available: false } }))
+vi.mock('@/lib/data/item-access', () => ({ listRecentProductVisits: state.visits, recordItemAccessSafely: vi.fn() }))
+vi.mock('@/lib/data/member-progress', () => ({ listCompletedItemIds: async () => [] }))
+vi.mock('@/app/[loja]/progresso/actions', () => ({ saveCompletion: vi.fn() }))
+vi.mock('@/app/[loja]/historico/actions', () => ({ recordVisit: vi.fn() }))
+
+const { default: HomePage } = await import('@/app/[loja]/page')
+
+beforeEach(() => {
+  vi.stubEnv('MINI_APP_STORES', 'arquitetura')
+  Object.assign(state, { granted: { atlas: 'complete', tropical: 'basic' }, group: null, kind: 'arquivo', available: true, upgrade: null, orders: [] })
+  state.session.mockReset().mockImplementation(async () => ({ store: store(), customer }))
+  state.preview.mockReset().mockImplementation(async () => ({ store: store(), customer: null }))
+  state.visits.mockReset().mockResolvedValue([])
+  state.listOrders.mockReset().mockImplementation(async () => state.orders)
+  state.access.mockReset().mockImplementation(async () => ({ customer, products: all(), levels: new Map(Object.entries(state.granted)), granted: new Set(Object.keys(state.granted)) }))
+})
+afterEach(() => { vi.unstubAllEnvs() })
+
+const args = (params: object = {}, query: object = {}) => ({ params: Promise.resolve({ loja: 'arquitetura', ...params }), searchParams: Promise.resolve(query) }) as never
+async function page(result: Promise<unknown>) {
+  const html = renderToStaticMarkup(await result as never)
+  const doc = new Window().document
+  doc.body.innerHTML = html
+  return { html, doc, text: doc.body.textContent ?? '' }
+}
+const visit = (itemId: string) => ({ productId: 'atlas', itemId, accessedAt: '2026-12-10T10:00Z', availableItem: { requiredLevel: 'complete' } })
+
+describe('início do mini app', () => {
+  it('mostra o cartão, os materiais comprados e uma sugestão que combina', async () => {
+    const { doc, html, text } = await page(HomePage(args()))
+    expect(text).toContain('Olá, Ana')
+    expect([...doc.querySelectorAll('[data-mini-grade] a')].map((link) => link.getAttribute('href'))).toEqual(['/arquitetura/produto/atlas', '/arquitetura/produto/tropical'])
+    expect(doc.querySelector('[data-mini-sugestao] a[href="/arquitetura/mais?comprar=planta"]')).not.toBeNull()
+    expect(html).not.toContain('MEUS MATERIAIS')
+    expect(html).not.toContain('Tudo pronto para você criar')
+    expect(html).not.toMatch(/segredo|checkout\.test/)
+    expect([...doc.querySelectorAll('nav[aria-label="Navegação principal"] a')].map((link) => [link.getAttribute('href'), link.getAttribute('aria-current')])).toEqual([
+      ['/arquitetura', 'page'], ['/arquitetura/acervo', null], ['/arquitetura/mais', null], ['/arquitetura/conta', null],
+    ])
+  })
+
+  it('com um material só, mostra os arquivos dele no lugar da grade', async () => {
+    state.granted = { atlas: 'complete' }
+    const { doc, text } = await page(HomePage(args()))
+    expect(text).toContain('Seus arquivos')
+    expect(doc.querySelector('[data-mini-grade]')).toBeNull()
+    const link = doc.querySelector(`[data-mini-arquivos] a[href="/arquitetura/item/${ITEMS.completo}/abrir"]`)
+    expect([link?.getAttribute('target'), link?.getAttribute('rel')]).toEqual(['_blank', 'noopener noreferrer'])
+    expect(doc.querySelector(`a[href="/arquitetura/item/${ITEMS.basico}/abrir"]`)).toBeNull()
+  })
+
+  it('continua do último arquivo aberto e, sem histórico, abre o produto', async () => {
+    state.visits.mockResolvedValue([visit('removido'), visit(ITEMS.completo)])
+    const resumed = (await page(HomePage(args()))).doc.querySelector('[data-mini-destaque] a')
+    expect([resumed?.textContent, resumed?.getAttribute('href')]).toEqual(['Continuar', `/arquitetura/item/${ITEMS.completo}/abrir`])
+    state.visits.mockRejectedValue(new Error('histórico fora'))
+    const fresh = (await page(HomePage(args()))).doc.querySelector('[data-mini-destaque] a')
+    expect([fresh?.textContent, fresh?.getAttribute('href')]).toEqual(['Abrir material', '/arquitetura/produto/atlas'])
+  })
+
+  it('sem compra liberada, explica e mostra o suporte, sem cartão', async () => {
+    state.granted = {}
+    const { doc, text } = await page(HomePage(args()))
+    expect(text).toContain('Nenhum material liberado ainda')
+    expect(doc.querySelector('a[href^="mailto:"]')).not.toBeNull()
+    expect(doc.querySelector('[data-mini-destaque]')).toBeNull()
+  })
+
+  it('mantém as compras quando as ligações não carregam', async () => {
+    Object.assign(state, { available: false, granted: { tropical: 'basic', planta: 'complete' } })
+    expect((await page(HomePage(args()))).doc.querySelectorAll('[data-mini-grade] a')).toHaveLength(2)
+  })
+
+  it('resolve links antigos de compra sem ciclo', async () => {
+    await expect(HomePage(args({}, { comprar: 'atlas' }))).rejects.toThrow(/^redirect:\/arquitetura\/produto\/atlas$/)
+    await expect(HomePage(args({}, { comprar: 'pack' }))).rejects.toThrow(/^redirect:\/arquitetura\/mais\?comprar=pack$/)
+    await expect(HomePage(args({}, { comprar: 'planta' }))).rejects.toThrow('redirect:/arquitetura/produto/tropical?complemento=planta#complementos')
+    expect((await page(HomePage(args({}, { comprar: 'nao-existe' })))).text).toContain('Este material não está liberado no seu acesso.')
+  })
+
+  it('mostra só os atalhos que funcionam', async () => {
+    const labels = async () => [...(await page(HomePage(args()))).doc.querySelectorAll('[data-mini-atalhos] a')].map((link) => link.textContent)
+    expect(await labels()).toEqual(['Instalar', 'Ajuda'])
+    state.group = 'https://chat.whatsapp.com/ABCDEFGHIJKLMNOPQRSTUV'
+    expect(await labels()).toEqual(['Grupo', 'Instalar', 'Ajuda'])
+    state.granted = { atlas: 'complete', tropical: 'basic', pack: 'complete', planta: 'complete' }
+    expect(await labels()).toEqual(['Grupo', 'Instalar', 'Ajuda'])
+  })
+
+  it('confere a sessão antes de ler dados', async () => {
+    state.session.mockRejectedValue(new Error('redirect:/arquitetura/entrar'))
+    await expect(HomePage(args())).rejects.toThrow('redirect:/arquitetura/entrar')
+    expect(state.access).not.toHaveBeenCalled()
+  })
+
+  it('na prévia do admin, mantém os controles e os parâmetros nos links', async () => {
+    const { doc, text } = await page(HomePage(args({}, { previa: '1', simular: 'basic' })))
+    expect(state.session).not.toHaveBeenCalled()
+    expect(text).toContain('Voltar ao painel')
+    expect(doc.querySelector('nav[aria-label="Navegação principal"] a')?.getAttribute('href')).toBe('/arquitetura?previa=1&simular=basic')
+  })
+
+  it('com a chave desligada, mantém a tela de hoje', async () => {
+    vi.stubEnv('MINI_APP_STORES', '')
+    const { html } = await page(HomePage(args()))
+    expect(html).toContain('MEUS MATERIAIS')
+    expect(html).not.toContain('data-mini-')
+  })
+})
