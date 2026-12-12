@@ -1,4 +1,5 @@
 import { AppLogin } from '@/components/membros/app/app-login'
+import { MiniLogin } from '@/components/membros/mini/mini-login'
 import { InstallAppButton } from '@/components/membros/install-app-button'
 import { WhatsAppFloating } from '@/components/membros/whatsapp-button'
 import { ContentImage } from '@/components/membros/content-image'
@@ -10,7 +11,8 @@ import { getStore } from '@/lib/membros/session'
 import { supportHref } from '@/lib/support/whatsapp'
 import { entrar } from './actions'
 import { EntrarForm } from './form'
-import { ARCHITECTURE_HERO, getMemberTheme } from '@/lib/membros/theme'
+import { resolveMemberTheme } from '@/lib/membros/mini-app'
+import { ARCHITECTURE_HERO } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +33,8 @@ export default async function EntrarPage({ params, searchParams }: PageProps<'/[
   const support = supportHref(store, 'geral')
   const turnstileSiteKey = env.turnstileSiteKey && env.turnstileSecretKey ? env.turnstileSiteKey : null
   const formProps = { action: entrar.bind(null, store.slug), initialEmail: typeof email === 'string' ? email : '', stamp, turnstileSiteKey }
-  const theme = getMemberTheme(store.slug)
+  const theme = resolveMemberTheme(store.slug)
+  if (theme === 'mini') return <MiniLogin store={store} supportUrl={support} {...formProps} />
   if (theme === 'app') return <AppLogin store={store} supportUrl={support} {...formProps} />
 
   const architecture = theme === 'arquitetura'

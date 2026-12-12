@@ -1,5 +1,6 @@
 import { isValidStoreSlug } from '@/lib/content/slug'
 import { getStoreBySlug } from '@/lib/data/stores'
+import { resolveMemberTheme } from '@/lib/membros/mini-app'
 import { storeInstall } from '@/lib/membros/theme'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ loja: string }> }) {
@@ -7,7 +8,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ loj
   const store = isValidStoreSlug(loja) ? await getStoreBySlug(loja) : null
   if (!store) return new Response('Not found', { status: 404 })
 
-  const install = storeInstall(store.slug)
+  const install = storeInstall(store.slug, resolveMemberTheme(store.slug))
   const manifest = {
     id: `/${store.slug}`,
     name: store.name,

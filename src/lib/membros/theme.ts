@@ -1,7 +1,7 @@
 import type { Product, Store } from '@/lib/domain/types'
 import { nicheKey } from './niches'
 
-export type MemberThemeName = 'arquitetura' | 'app' | undefined
+export type MemberThemeName = 'arquitetura' | 'app' | 'mini' | undefined
 export type NicheThemeName = 'natal'
 export const ARCHITECTURE_HERO = '/themes/arquitetura/hero.webp'
 export const APP_LOGO = '/themes/materiais/logo.webp'
@@ -30,8 +30,9 @@ export function usesGroupedLibrary(store: Pick<Store, 'slug' | 'memberLibraryMod
 }
 
 // Cores e ícones que o celular usa para abrir e instalar a loja.
-export function storeInstall(slug: string) {
-  const app = getMemberTheme(slug) === 'app'
+export function storeInstall(slug: string, theme: MemberThemeName = getMemberTheme(slug)) {
+  if (theme === 'mini') return { background: '#f3f6fb', themeColor: '#0d2346', icon: (name: '192' | '512' | 'maskable') => `/themes/arquitetura/icone-${name}.png` }
+  const app = theme === 'app'
   return {
     background: app ? '#f4f7fc' : '#0b0b0c',
     themeColor: app ? '#021537' : '#0b0b0c',

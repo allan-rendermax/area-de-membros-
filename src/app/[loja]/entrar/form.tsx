@@ -66,7 +66,7 @@ export function EntrarForm({
       {turnstileSiteKey && (
         <>
           <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" strategy="afterInteractive" />
-          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme={theme === 'app' ? 'light' : 'dark'} data-size="flexible" />
+          <div className="cf-turnstile" data-sitekey={turnstileSiteKey} data-theme={theme === 'app' || theme === 'mini' ? 'light' : 'dark'} data-size="flexible" />
         </>
       )}
 
