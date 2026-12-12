@@ -1,6 +1,10 @@
 import { notFound } from 'next/navigation'
 import { AppAccount } from '@/components/membros/app/app-account'
 import { AppShell } from '@/components/membros/app/app-shell'
+import { MiniAccount } from '@/components/membros/mini/mini-account'
+import { MiniShell } from '@/components/membros/mini/mini-shell'
+import { loadMiniPage } from '@/lib/data/mini-page'
+import { isMiniApp } from '@/lib/membros/mini-app'
 import { loadStoreAccess } from '@/lib/data/access'
 import { listContextualRelations } from '@/lib/data/contextual-complements'
 import { listProducts } from '@/lib/data/products'
@@ -15,6 +19,10 @@ export const dynamic = 'force-dynamic'
 
 export default async function ContaPage({ params, searchParams }: PageProps<'/[loja]/conta'>) {
   const [{ loja }, query] = await Promise.all([params, searchParams])
+  if (isMiniApp(loja)) {
+    const page = await loadMiniPage(loja, query)
+    return <MiniShell page={page} active="conta"><MiniAccount page={page} /></MiniShell>
+  }
   const preview = previewContext(query)
   const { store, customer } = await (preview ? requireStorePreview(loja) : requireStoreSession(loja))
   if (getMemberTheme(store.slug) !== 'app') notFound()

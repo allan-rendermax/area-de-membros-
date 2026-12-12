@@ -16,7 +16,7 @@ const ITEMS = { basico: uuid(1), completo: uuid(2), extra: uuid(3), pack: uuid(4
 const item = (id: string, title: string, patch: Partial<Item> = {}): Item => ({ id, moduleId: 'm', title, kind: 'arquivo', url: `https://supabase.example/${id}/segredo.pdf`, coverUrl: null, sortOrder: 0, isPublished: true, ...patch })
 const row = (productId: string, requiredLevel: AccessLevel, items: Item[]): ModuleWithItems => ({ id: `${productId}-${requiredLevel}`, productId, title: 'Material', requiredLevel, sortOrder: 0, isPublished: true, items })
 const state = vi.hoisted(() => ({
-  granted: {} as Record<string, 'basic' | 'complete'>, group: null as string | null, kind: 'arquivo' as 'arquivo' | 'link' | 'video', available: true, upgrade: null as string | null, orders: [] as unknown[],
+  granted: {} as Record<string, 'basic' | 'complete'>, group: null as string | null, kind: 'arquivo' as 'arquivo' | 'link' | 'video', available: true, upgrade: null as string | null, orders: [] as unknown[], black: null as string | null,
   session: vi.fn(), preview: vi.fn(), visits: vi.fn(), access: vi.fn(), listOrders: vi.fn(),
 }))
 const modules = () => [
@@ -49,6 +49,11 @@ vi.mock('@/lib/data/products', () => ({
   },
 }))
 vi.mock('@/lib/data/contextual-complements', () => ({ listContextualRelations: async () => state.available ? { relations: [relation('tropical', 'planta')], available: true } : { relations: [], available: false } }))
+vi.mock('@/lib/membros/store-highlight', async (original) => {
+  const real = await original<typeof import('@/lib/membros/store-highlight')>()
+  const highlights = () => ({ arquitetura: { ...real.STORE_HIGHLIGHTS.arquitetura, checkoutUrl: state.black } })
+  return { ...real, hasHighlight: (slug: string) => real.hasHighlight(slug, highlights()), highlightFor: (slug: string, codes: string[]) => real.highlightFor(slug, codes, highlights()) }
+})
 vi.mock('@/lib/data/item-access', () => ({ listRecentProductVisits: state.visits, recordItemAccessSafely: vi.fn() }))
 vi.mock('@/lib/data/member-progress', () => ({ listCompletedItemIds: async () => [] }))
 vi.mock('@/app/[loja]/progresso/actions', () => ({ saveCompletion: vi.fn() }))
@@ -57,11 +62,14 @@ vi.mock('@/app/[loja]/historico/actions', () => ({ recordVisit: vi.fn() }))
 const { default: HomePage } = await import('@/app/[loja]/page')
 const { default: ProductPage } = await import('@/app/[loja]/produto/[slug]/page')
 const { default: ItemPage } = await import('@/app/[loja]/item/[id]/page')
+const { default: AcervoPage } = await import('@/app/[loja]/acervo/page')
+const { default: MaisPage } = await import('@/app/[loja]/mais/page')
+const { default: ContaPage } = await import('@/app/[loja]/conta/page')
 const { PathologyUpsell } = await import('@/components/membros/pathology-upsell')
 
 beforeEach(() => {
   vi.stubEnv('MINI_APP_STORES', 'arquitetura')
-  Object.assign(state, { granted: { atlas: 'complete', tropical: 'basic' }, group: null, kind: 'arquivo', available: true, upgrade: null, orders: [] })
+  Object.assign(state, { granted: { atlas: 'complete', tropical: 'basic' }, group: null, kind: 'arquivo', available: true, upgrade: null, orders: [], black: null })
   state.session.mockReset().mockImplementation(async () => ({ store: store(), customer }))
   state.preview.mockReset().mockImplementation(async () => ({ store: store(), customer: null }))
   state.visits.mockReset().mockResolvedValue([])
@@ -226,5 +234,59 @@ describe('produto no mini app', () => {
   it('marca a origem no banner do Protocolo', () => {
     const html = renderToStaticMarkup(PathologyUpsell({ storeSlug: 'arquitetura', productSlug: 'atlas-visual-das-patologias-na-construcao-civil-completo' }) as never).replaceAll('&amp;', '&')
     expect(html).toContain('/f2b5337a076c0be3ccd09fdcfc651601?utm_source=area_de_membros&utm_medium=banner&utm_campaign=arquitetura&utm_content=protocolo-anti-retrabalho"')
+  })
+})
+
+describe('acervo, mais e conta', () => {
+  it('lista os arquivos comprados no acervo, sem o endereço do arquivo', async () => {
+    const { doc, html } = await page(AcervoPage(args()))
+    expect([...doc.querySelectorAll('main li a')].map((link) => link.getAttribute('href'))).toEqual([`/arquitetura/item/${ITEMS.completo}/abrir`, `/arquitetura/item/${ITEMS.extra}/abrir`])
+    expect(doc.querySelector('nav [aria-current="page"]')?.textContent).toBe('Acervo')
+    expect(html).not.toContain('segredo')
+    state.granted = {}
+    expect((await page(AcervoPage(args()))).text).toContain('Nenhum material liberado ainda')
+  })
+
+  it('mostra as ofertas e o pedido na aba Mais', async () => {
+    const { doc } = await page(MaisPage(args({}, { comprar: 'pack' })))
+    expect(doc.querySelector('.mini-pedido')?.getAttribute('href')).toBe('https://checkout.test/pack?utm_source=area_de_membros')
+    expect(state.listOrders).not.toHaveBeenCalled()
+    expect((await page(MaisPage(args({}, { previa: '1', simular: 'basic' })))).html).not.toContain('checkout.test')
+  })
+
+  it('mostra o Arq Black só para quem não tem, e abre mesmo se os pedidos falharem', async () => {
+    state.black = 'https://checkout.test/black'
+    const shown = async () => Boolean((await page(MaisPage(args()))).doc.querySelector('[data-mini-loja]'))
+    expect(await shown()).toBe(true)
+    state.orders = [{ productCode: '45E268', offerId: null, status: 'cancelado' }]
+    expect(await shown()).toBe(true)
+    state.orders = [{ productCode: '45E268', offerId: null, status: 'pago' }]
+    expect(await shown()).toBe(false)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    state.listOrders.mockRejectedValue(new Error('fora'))
+    const { doc, text } = await page(MaisPage(args()))
+    expect(doc.querySelector('[data-mini-loja]')).toBeNull()
+    expect(text).toContain('Guia da Planta Certa')
+  })
+
+  it('avisa quando a pessoa já tem tudo', async () => {
+    state.granted = { atlas: 'complete', tropical: 'complete', pack: 'complete', planta: 'complete' }
+    expect((await page(MaisPage(args()))).text).toContain('Você já tem tudo desta loja.')
+  })
+
+  it('mostra e-mail, compras, instalar, suporte e sair na conta', async () => {
+    const { doc, text } = await page(ContaPage(args()))
+    expect(text).toContain('aluno@example.test')
+    expect([...doc.querySelectorAll('[data-mini-compras] a')].map((link) => link.textContent)).toEqual(['Atlas Visual das Patologias', 'Atlas Visual de Paisagismo'])
+    expect(doc.querySelector('#instalar')).not.toBeNull()
+    expect(doc.querySelector('a[href^="mailto:"]')).not.toBeNull()
+    const form = doc.querySelector('form')
+    expect([form?.getAttribute('method'), form?.getAttribute('action')]).toEqual(['post', '/sair?loja=arquitetura'])
+    expect((await page(ContaPage(args({}, { previa: '1' })))).doc.querySelector('form')).toBeNull()
+  })
+
+  it('com a chave desligada, as três abas não existem na Arquitetura', async () => {
+    vi.stubEnv('MINI_APP_STORES', '')
+    for (const tab of [AcervoPage, MaisPage, ContaPage]) await expect(tab(args())).rejects.toThrow('notFound')
   })
 })

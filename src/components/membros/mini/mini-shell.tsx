@@ -56,3 +56,7 @@ export function MiniSection({ id, title, action, children, ...data }: { id: stri
     </section>
   )
 }
+
+export function MiniTitle({ children }: { children: React.ReactNode }) {
+  return <h1 className="px-5 pt-7 text-2xl font-bold tracking-tight">{children}</h1>
+}
