@@ -209,7 +209,7 @@ it('keeps both material resources and shelves after the original banner, outside
     const html=renderToStaticMarkup(await ProdutoPage({...query(),params:Promise.resolve({loja:'arquitetura',slug:products[0].slug})} as never))
     expect(html.match(/aria-label="Acesse seu conteúdo:/g)).toHaveLength(2)
     expect(html.indexOf('protocolo-upsell-title')).toBeLessThan(html.indexOf('Seus complementos'))
-    expect(html).toContain('href="https://checkout.payt.com.br/f2b5337a076c0be3ccd09fdcfc651601"')
+    expect(html).toContain('href="https://checkout.payt.com.br/f2b5337a076c0be3ccd09fdcfc651601?utm_source=area_de_membros&amp;utm_medium=banner&amp;utm_campaign=arquitetura&amp;utm_content=protocolo-anti-retrabalho"')
     const sidebar=html.match(/<aside[\s\S]*?<\/aside>/)?.[0]
     expect(sidebar).toBeDefined()
     expect(sidebar).not.toContain('Seus complementos')

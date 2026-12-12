@@ -55,6 +55,9 @@ vi.mock('@/app/[loja]/progresso/actions', () => ({ saveCompletion: vi.fn() }))
 vi.mock('@/app/[loja]/historico/actions', () => ({ recordVisit: vi.fn() }))
 
 const { default: HomePage } = await import('@/app/[loja]/page')
+const { default: ProductPage } = await import('@/app/[loja]/produto/[slug]/page')
+const { default: ItemPage } = await import('@/app/[loja]/item/[id]/page')
+const { PathologyUpsell } = await import('@/components/membros/pathology-upsell')
 
 beforeEach(() => {
   vi.stubEnv('MINI_APP_STORES', 'arquitetura')
@@ -156,5 +159,72 @@ describe('início do mini app', () => {
     const { html } = await page(HomePage(args()))
     expect(html).toContain('MEUS MATERIAIS')
     expect(html).not.toContain('data-mini-')
+  })
+})
+
+describe('produto no mini app', () => {
+  const open = (slug: string, query: object = {}) => page(ProductPage(args({ slug }, query)))
+  const button = (doc: Document, label: string) => [...doc.querySelectorAll('a')].find((link) => link.textContent === label)
+
+  it('com um arquivo, abre direto no botão, sem lista', async () => {
+    const { doc, text } = await open('tropical')
+    expect(doc.querySelector('[data-mini-arquivos]')).toBeNull()
+    expect(text).toContain('Nenhum arquivo disponível no momento')
+    state.granted = { pack: 'complete' }
+    const pack = await open('pack')
+    expect(button(pack.doc as never, 'Abrir material')?.getAttribute('href')).toBe(`/arquitetura/item/${ITEMS.pack}/abrir`)
+    expect(pack.doc.querySelector('[data-mini-arquivos]')).toBeNull()
+  })
+
+  it('com vários arquivos, mostra a lista da versão comprada, sem botão e sem cara de curso', async () => {
+    const { doc, html, text } = await open('atlas')
+    expect([...doc.querySelectorAll('[data-mini-arquivos] a')].map((link) => link.getAttribute('href'))).toEqual([`/arquitetura/item/${ITEMS.completo}/abrir`, `/arquitetura/item/${ITEMS.extra}/abrir`])
+    expect(button(doc as never, 'Abrir material')).toBeUndefined()
+    expect(text).toContain('Versão completa')
+    expect(text).not.toMatch(/Concluir|Próximo conteúdo|Conteúdo anterior|versão básica/)
+    expect(html).not.toContain('segredo')
+  })
+
+  it('na versão básica, oferece a completa pelo checkout ou pelo suporte', async () => {
+    state.granted = { atlas: 'basic' }
+    const support = await open('atlas')
+    expect(support.text).toContain('Você tem a versão básica')
+    expect(support.text).toContain('Atlas completo + 3 bônus')
+    expect(support.doc.querySelector('[data-mini-upgrade] a')?.getAttribute('href')).toBe('mailto:grupoelevamax@gmail.com')
+    expect(support.html).not.toContain(ITEMS.completo)
+    state.upgrade = 'https://checkout.test/upgrade?utm_source=area_de_membros'
+    expect((await open('atlas')).doc.querySelector('[data-mini-upgrade] a')?.getAttribute('href')).toBe(state.upgrade)
+    const preview = await open('atlas', { previa: '1', simular: 'basic' })
+    expect(preview.text).toContain('Você tem a versão básica')
+    expect(preview.html).not.toContain('checkout.test')
+  })
+
+  it('lista só os complementos daquele produto e destaca o pedido', async () => {
+    expect((await open('atlas')).doc.querySelector('#complementos')).toBeNull()
+    const { doc } = await open('tropical', { complemento: 'planta' })
+    const offers = [...doc.querySelectorAll('#complementos a')].map((link) => link.getAttribute('href'))
+    expect(offers).toEqual(['https://checkout.test/planta?utm_source=area_de_membros'])
+    expect(doc.querySelectorAll('#complementos .mini-pedido')).toHaveLength(1)
+    expect((await open('tropical')).doc.querySelector('.mini-pedido')).toBeNull()
+  })
+
+  it('manda quem não comprou para a oferta e avisa sobre conteúdo de outra versão', async () => {
+    await expect(ProductPage(args({ slug: 'pack' }))).rejects.toThrow(/^redirect:\/arquitetura\?comprar=pack$/)
+    await expect(ProductPage(args({ slug: 'nao-existe' }))).rejects.toThrow('notFound')
+    expect((await open('atlas', { bloqueado: '1' })).text).toContain('Este conteúdo não faz parte da sua versão atual.')
+  })
+
+  it('item de arquivo volta para o produto; vídeo abre na própria tela', async () => {
+    await expect(ItemPage(args({ id: ITEMS.completo }))).rejects.toThrow(/^redirect:\/arquitetura\/produto\/atlas$/)
+    state.kind = 'video'
+    expect((await page(ItemPage(args({ id: ITEMS.completo })))).html).toContain('youtube')
+    state.kind = 'arquivo'
+    vi.stubEnv('MINI_APP_STORES', '')
+    await expect(page(ItemPage(args({ id: ITEMS.completo })))).resolves.toBeTruthy()
+  })
+
+  it('marca a origem no banner do Protocolo', () => {
+    const html = renderToStaticMarkup(PathologyUpsell({ storeSlug: 'arquitetura', productSlug: 'atlas-visual-das-patologias-na-construcao-civil-completo' }) as never).replaceAll('&amp;', '&')
+    expect(html).toContain('/f2b5337a076c0be3ccd09fdcfc651601?utm_source=area_de_membros&utm_medium=banner&utm_campaign=arquitetura&utm_content=protocolo-anti-retrabalho"')
   })
 })

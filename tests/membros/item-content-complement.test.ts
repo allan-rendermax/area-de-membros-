@@ -40,7 +40,7 @@ describe('item content complement', () => {
     expect(document.querySelectorAll('section[aria-label="Produto complementar"]')).toHaveLength(0)
     const offer = document.querySelector('section[aria-labelledby="protocolo-upsell-title"]')
     expect(offer?.textContent).toContain('Você deixou isso passar no checkout.')
-    expect(offer?.querySelector('a')?.getAttribute('href')).toBe('https://checkout.payt.com.br/f2b5337a076c0be3ccd09fdcfc651601')
+    expect(offer?.querySelector('a')?.getAttribute('href')).toBe('https://checkout.payt.com.br/f2b5337a076c0be3ccd09fdcfc651601?utm_source=area_de_membros&utm_medium=banner&utm_campaign=arquitetura&utm_content=protocolo-anti-retrabalho')
     expect(offer?.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer')
     expect(document.querySelector('aside > details.lesson-contents.lesson-sidebar-panel')).not.toBeNull()
     expect(document.querySelectorAll('details.lesson-module')).toHaveLength(1)

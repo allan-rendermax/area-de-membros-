@@ -109,3 +109,9 @@ export function resolveMiniRequest(input: ContextualInput, slug: string, storeSl
   if (input.granted.has(product.id)) return `/${storeSlug}/produto/${product.slug}`
   return buildMiniOffers(input).some((offer) => offer.product.id === product.id) ? `/${storeSlug}/mais?comprar=${product.slug}` : null
 }
+
+/** Ofertas ligadas a um produto: complementos do cadastro e o par antigo. */
+export function offersForProduct(input: ContextualInput, offers: readonly MiniOffer[], product: Product): MiniOffer[] {
+  const ids = new Set([...projectProductComplements(input, product.id).optional.map((complement) => complement.id), product.complementaryProductId])
+  return offers.filter((offer) => ids.has(offer.product.id))
+}

@@ -2,7 +2,7 @@ import styles from './pathology-upsell.module.css'
 
 // Oferta específica aprovada para o Atlas, independente do nível Básico/Completo.
 const ATLAS_SLUG = 'atlas-visual-das-patologias-na-construcao-civil-completo'
-const PROTOCOLO_CHECKOUT = 'https://checkout.payt.com.br/f2b5337a076c0be3ccd09fdcfc651601'
+const PROTOCOLO_CHECKOUT = 'https://checkout.payt.com.br/f2b5337a076c0be3ccd09fdcfc651601?utm_source=area_de_membros&utm_medium=banner&utm_campaign=arquitetura&utm_content=protocolo-anti-retrabalho'
 
 export function PathologyUpsell({ storeSlug, productSlug }: { storeSlug: string; productSlug: string }) {
   if (storeSlug !== 'arquitetura' || productSlug !== ATLAS_SLUG) return null

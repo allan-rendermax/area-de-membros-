@@ -26,13 +26,39 @@ import { ComplementPurchasePrompt } from '@/components/membros/product-complemen
 import { AppProduct } from '@/components/membros/app/app-product'
 import { AppShell } from '@/components/membros/app/app-shell'
 import { buildAppOffers } from '@/lib/membros/app-library'
+import { MiniProduct } from '@/components/membros/mini/mini-product'
+import { MiniShell } from '@/components/membros/mini/mini-shell'
+import { loadMiniPage } from '@/lib/data/mini-page'
+import { isMiniApp } from '@/lib/membros/mini-app'
+import { isUsableItem } from '@/lib/membros/mini-library'
 import { getMemberTheme, nicheTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
 
+async function renderMiniProduct(loja: string, slug: string, query: Record<string, string | string[] | undefined>) {
+  const page = await loadMiniPage(loja, query)
+  const { store, preview, scenario } = page
+  const editorial = previewIncludesDrafts(preview)
+  const product = page.input.products.find((candidate) => candidate.slug === slug)
+  if (!product || (!editorial && !product.isPublished)) notFound()
+  const level = page.levelOf(product)
+  if (!level) redirect(withPreview(`/${store.slug}?comprar=${product.slug}`, preview, scenario))
+  const lockedModules = level !== 'basic' || editorial ? [] : (page.modules.get(product.id) ?? [])
+    .filter((module) => module.isPublished && !canAccessProductModule(level, module.requiredLevel, product.contentMode, editorial))
+    .map((module) => ({ ...module, items: module.items.filter((item) => item.isPublished && isUsableItem(item)) }))
+    .filter((module) => module.items.length > 0)
+  return (
+    <MiniShell page={page} active={null} simulationHref={product.isPublished ? undefined : `/${store.slug}`}>
+      <MiniProduct page={page} product={product} level={level} files={page.files.filter((file) => file.productId === product.id)} lockedModules={lockedModules}
+        blocked={!editorial && query.bloqueado === '1'} requested={typeof query.complemento === 'string' ? query.complemento : undefined} />
+    </MiniShell>
+  )
+}
+
 export default async function ProdutoPage({ params, searchParams }: PageProps<'/[loja]/produto/[slug]'>) {
   const { loja, slug } = await params
   const query = await searchParams
+  if (isMiniApp(loja)) return renderMiniProduct(loja, slug, query)
   const preview = previewContext(query)
   const editorial = previewIncludesDrafts(preview)
   const { store, customer } = await (preview ? requireStorePreview(loja) : requireStoreSession(loja))

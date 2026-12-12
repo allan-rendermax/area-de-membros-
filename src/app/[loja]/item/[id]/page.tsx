@@ -11,6 +11,7 @@ import { getItemWithContext } from '@/lib/data/products'
 import { requireStoreSession } from '@/lib/membros/session'
 import { requireStorePreview } from '@/lib/membros/preview'
 import { loadContextualInput } from '@/lib/data/contextual-page'
+import { isMiniApp } from '@/lib/membros/mini-app'
 import { getMemberTheme, usesGroupedLibrary } from '@/lib/membros/theme'
 
 export const dynamic = 'force-dynamic'
@@ -39,6 +40,6 @@ export default async function ItemPage({ params, searchParams }: PageProps<'/[lo
   const embed = ctx.item.kind === 'video' ? toVideoEmbed(ctx.item.url) : null
   if (ctx.item.kind === 'video' && !embed) notFound()
   if (ctx.item.kind !== 'video' && !isHttpUrl(ctx.item.url)) notFound()
-  if (app && ctx.item.kind !== 'video') redirect(withPreview(`/${store.slug}/produto/${ctx.product.slug}`, preview, complementScenario))
+  if ((app || isMiniApp(store.slug)) && ctx.item.kind !== 'video') redirect(withPreview(`/${store.slug}/produto/${ctx.product.slug}`, preview, complementScenario))
   return renderItemContent({ ctx, store, customer, level, preview, blocked,contextualInput,complementScenario,requestedComplement:typeof query.complemento==='string'?query.complemento:undefined })
 }
