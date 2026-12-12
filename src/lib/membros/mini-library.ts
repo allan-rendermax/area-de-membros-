@@ -1,0 +1,91 @@
+import { projectContextualLibrary, projectProductComplements, visible, type ContextualInput } from '@/lib/access/contextual-complements'
+import { preferredCheckoutUrl } from '@/lib/access/product-complement'
+import { canAccessProductModule } from '@/lib/access/product-content'
+import { materialTitle } from '@/lib/content/material-title'
+import { resourceLabel } from '@/lib/content/resource-label'
+import { isHttpUrl } from '@/lib/content/url'
+import { toVideoEmbed } from '@/lib/content/video'
+import type { AccessLevel, Item, ItemKind, ModuleWithItems, Product } from '@/lib/domain/types'
+import { withPreview } from './paths'
+import { previewIncludesDrafts, type PreviewContext } from './preview-context'
+
+/** Vai para o navegador: nunca inclui o endereço do arquivo. */
+export type MiniFile = {
+  id: string; title: string; kind: ItemKind; typeLabel: string; coverUrl: string | null
+  productId: string; productTitle: string; track: string; href: string
+}
+/** fits: combina com algo que a pessoa já comprou. */
+export type MiniOffer = { product: Product; checkoutUrl: string; fits: boolean }
+export type MiniHero = { product: Product; resume: MiniFile | null }
+
+export function buildMiniOwned(input: ContextualInput): Product[] {
+  return [...new Set(projectContextualLibrary(input).owned.flatMap((group) => [group.product, ...group.complements]))]
+}
+
+export function buildMiniOffers(input: ContextualInput): MiniOffer[] {
+  const products = visible(input)
+  const offers = new Map<string, MiniOffer>()
+  const add = (product: Product | undefined, fits: boolean) => {
+    if (!product || input.granted.has(product.id) || offers.has(product.id)) return
+    const checkoutUrl = preferredCheckoutUrl(product)
+    if (checkoutUrl) offers.set(product.id, { product, checkoutUrl, fits })
+  }
+  const owned = buildMiniOwned(input)
+  for (const product of owned) {
+    for (const complement of projectProductComplements(input, product.id).optional) add(complement, true)
+    add(products.find((candidate) => candidate.id === product.complementaryProductId), true)
+  }
+  for (const product of projectContextualLibrary(input).discovery) add(product, false)
+  return [...offers.values()]
+}
+
+export function isUsableItem(item: Pick<Item, 'kind' | 'url'>): boolean {
+  return item.kind === 'video' ? Boolean(toVideoEmbed(item.url)) : isHttpUrl(item.url)
+}
+
+export function buildMiniFiles({ storeSlug, products, modules, levelOf, preview, scenario }: {
+  storeSlug: string
+  products: readonly Product[]
+  modules: ReadonlyMap<string, ModuleWithItems[]>
+  levelOf: (product: Product) => AccessLevel | undefined
+  preview: PreviewContext
+  scenario?: string
+}): MiniFile[] {
+  const editorial = previewIncludesDrafts(preview)
+  return products.flatMap((product) => {
+    const level = levelOf(product)
+    if (!level) return []
+    return (modules.get(product.id) ?? [])
+      .filter((module) => (editorial || module.isPublished) && canAccessProductModule(level, module.requiredLevel, product.contentMode, editorial))
+      .flatMap((module) => module.items.filter((item) => (editorial || item.isPublished) && isUsableItem(item)))
+      .map((item) => ({
+        id: item.id,
+        title: materialTitle(item.title, product.title),
+        kind: item.kind,
+        typeLabel: resourceLabel(item).typeLabel,
+        coverUrl: item.coverUrl && isHttpUrl(item.coverUrl) ? item.coverUrl : null,
+        productId: product.id,
+        productTitle: product.title,
+        track: product.track,
+        href: withPreview(`/${storeSlug}/item/${item.id}${item.kind === 'video' ? '' : '/abrir'}`, preview, scenario),
+      }))
+  })
+}
+
+/** visits vem da mais recente para a mais antiga. */
+export function pickMiniHero(owned: readonly Product[], files: readonly MiniFile[], visits: readonly { itemId: string }[]): MiniHero | null {
+  const byId = new Map(files.map((file) => [file.id, file]))
+  for (const { itemId } of visits) {
+    const resume = byId.get(itemId)
+    const product = resume && owned.find((candidate) => candidate.id === resume.productId)
+    if (product) return { product, resume }
+  }
+  return owned.length > 0 ? { product: owned[0], resume: null } : null
+}
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export function matchesFile(file: Pick<MiniFile, 'title' | 'productTitle'>, query: string): boolean {
+  const text = plain(`${file.title} ${file.productTitle}`)
+  return plain(query).split(/\s+/).every((word) => text.includes(word))
+}

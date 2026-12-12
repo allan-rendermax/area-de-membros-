@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getItemWithContext, getProductLinks, listModulesWithItems, listPublishedItemsInModule, toModule, toProduct } from '@/lib/data/products'
+import { getItemWithContext, getProductLinks, listModulesForProducts, listModulesWithItems, listPublishedItemsInModule, toModule, toProduct } from '@/lib/data/products'
 
 const admin = vi.hoisted(() => ({ createAdminClient: vi.fn() }))
 
@@ -241,6 +241,24 @@ describe('consultas de conteúdo', () => {
     const url = new URL(requests[0].url)
     expect(url.searchParams.has('is_published')).toBe(false)
     expect(url.searchParams.has('items.is_published')).toBe(false)
+  })
+
+  it('carrega os módulos de vários produtos em uma consulta e separa por produto', async () => {
+    const requests = useResponses(json([{ ...moduleRow, items: [firstRow] }, { ...moduleRow, id: 'module-z', product_id: 'product-z', items: [] }]))
+    const modules = await listModulesForProducts(['product-a', 'product-z'], { publishedOnly: true })
+    expect([...modules].map(([id, list]) => [id, list.map((row) => [row.id, row.items.map((child) => child.id)])])).toEqual([
+      ['product-a', [['module-a', ['item-first']]]], ['product-z', [['module-z', []]]],
+    ])
+    expect(requests).toHaveLength(1)
+    const url = new URL(requests[0].url)
+    expect(url.searchParams.get('product_id')).toBe('in.(product-a,product-z)')
+    expect(url.searchParams.get('items.is_published')).toBe('eq.true')
+  })
+
+  it('não consulta o banco sem produtos', async () => {
+    const requests = useResponses()
+    expect((await listModulesForProducts([], { publishedOnly: true })).size).toBe(0)
+    expect(requests).toHaveLength(0)
   })
 
   it('propaga erro da consulta relacional de módulos', async () => {

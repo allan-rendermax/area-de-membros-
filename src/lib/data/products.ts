@@ -123,11 +123,20 @@ export async function getProductBySlug(storeId: string, slug: string): Promise<P
 }
 
 export async function listModulesWithItems(productId: string, opts: { publishedOnly: boolean }): Promise<ModuleWithItems[]> {
-  const db = createAdminClient()
-  let query = db
-    .from('modules')
-    .select(`${MODULE_COLUMNS}, items(${ITEM_COLUMNS})`)
-    .eq('product_id', productId)
+  return queryModulesWithItems([productId], opts)
+}
+
+/** Módulos de vários produtos em uma consulta só, separados por produto. */
+export async function listModulesForProducts(productIds: readonly string[], opts: { publishedOnly: boolean }): Promise<Map<string, ModuleWithItems[]>> {
+  const byProduct = new Map<string, ModuleWithItems[]>()
+  if (productIds.length === 0) return byProduct
+  for (const row of await queryModulesWithItems(productIds, opts)) byProduct.set(row.productId, [...(byProduct.get(row.productId) ?? []), row])
+  return byProduct
+}
+
+async function queryModulesWithItems(productIds: readonly string[], opts: { publishedOnly: boolean }): Promise<ModuleWithItems[]> {
+  const base = createAdminClient().from('modules').select(`${MODULE_COLUMNS}, items(${ITEM_COLUMNS})`)
+  let query = (productIds.length === 1 ? base.eq('product_id', productIds[0]) : base.in('product_id', [...productIds]))
     .order('sort_order')
     .order('created_at')
     .order('sort_order', { referencedTable: 'items' })
