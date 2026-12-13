@@ -17,7 +17,8 @@ export const LAST_CHANCE_COOKIE = 'ap_ultima_oportunidade'
 export const LAST_CHANCE_COOKIE_MAX_AGE = 60 * 60 * 24 * 180
 
 // Arq Black de todas as linhas (plano "Acesso total"): quem tem qualquer um já tem tudo.
-export const ARQ_BLACK_CODES = ['45E268', '4Z3KBP', 'LG5QNN', 'LX365X', '4Z3GZM', 'RV372G'] as const
+// 4ZV8BP é o order bump de R$ 47 em Patologias: no bump, a Payt envia o código do bump, não o do produto.
+export const ARQ_BLACK_CODES = ['45E268', '4Z3KBP', 'LG5QNN', 'LX365X', '4Z3GZM', 'RV372G', '4ZV8BP'] as const
 
 // Uma regra por Atlas: cada produto tem a sua página. Para incluir outro, acrescente um item na lista.
 // Quem tem mais de um produto elegível vê a primeira regra da lista que casar.

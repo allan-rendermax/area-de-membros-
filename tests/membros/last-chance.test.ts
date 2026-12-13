@@ -17,6 +17,8 @@ describe('lastChanceTarget', () => {
   it('pula a oferta para quem já tem qualquer Arq Black', () => {
     expect(lastChanceTarget(rule, ['LGADK6', '45E268'], login)).toBeNull()
     expect(lastChanceTarget(rule, ['LGADK6', 'LX365X'], login)).toBeNull()
+    expect(lastChanceTarget(rule, ['LGADK6', '4ZV8BP'], login)).toBeNull()
+    expect(lastChanceTarget(rule, ['45WX6J', '4ZV8BP'], login)).toBeNull()
   })
 
   it('pula a oferta para quem não comprou produto elegível ou para loja sem regra', () => {

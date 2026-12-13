@@ -20,7 +20,7 @@ describe('destaque da loja', () => {
     expect(highlightFor('arquitetura', ['LGADK6'], open)).toMatchObject({ title: 'Arq Black Vitalícia', text: 'Todos os Atlas em um acesso só, por R$ 97.', buttonText: 'Liberar todos os Atlas' })
   })
   it('não aparece para quem já tem, em nenhum dos códigos', () => {
-    expect(ARQ_BLACK_CODES).toHaveLength(6)
+    expect(ARQ_BLACK_CODES).toHaveLength(7)
     for (const code of ARQ_BLACK_CODES) expect(highlightFor('arquitetura', ['LGADK6', code], open)).toBeNull()
   })
   it('fica escondido sem link válido e em outra loja', () => {
